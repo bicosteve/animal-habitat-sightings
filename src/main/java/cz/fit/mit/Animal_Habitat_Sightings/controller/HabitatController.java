@@ -3,6 +3,7 @@ package cz.fit.mit.Animal_Habitat_Sightings.controller;
 import cz.fit.mit.Animal_Habitat_Sightings.model.Habitat;
 import cz.fit.mit.Animal_Habitat_Sightings.model.forms.HabitatForm;
 import cz.fit.mit.Animal_Habitat_Sightings.service.AnimalService;
+import cz.fit.mit.Animal_Habitat_Sightings.service.CheckpointService;
 import cz.fit.mit.Animal_Habitat_Sightings.service.HabitatService;
 import jakarta.validation.Valid;
 import oracle.spatial.geometry.JGeometry;
@@ -19,10 +20,14 @@ public class HabitatController {
 
     private final HabitatService habitatService;
     private final AnimalService animalService;
+    private final CheckpointService checkpointService;
 
-    public HabitatController(HabitatService habitatService, AnimalService animalService) {
+    public HabitatController(HabitatService habitatService,
+                             AnimalService animalService,
+                             CheckpointService checkpointService) {
         this.habitatService = habitatService;
         this.animalService = animalService;
+        this.checkpointService = checkpointService;
     }
 
     @GetMapping
@@ -74,10 +79,23 @@ public class HabitatController {
         return "index";
     }
 
+    /**
+     * The details of one habitat, including the checkpoints inside it.
+     *
+     * <p>The checkpoints are the ones whose point falls within the
+     * habitat polygon (SDO_RELATE with mask=INSIDE).
+     */
     @GetMapping("/{habitatId}/details")
     @ResponseBody
     public Map<String, Object> getHabitatDetails(@PathVariable long habitatId)
             throws Exception {
-        return habitatService.getHabitatDetails(habitatId);
+        Map<String, Object> details = habitatService.getHabitatDetails(habitatId);
+
+        if (details == null) {
+            return null;
+        }
+
+        details.put("checkpoints", checkpointService.getCheckpointsInHabitat(habitatId));
+        return details;
     }
 }
