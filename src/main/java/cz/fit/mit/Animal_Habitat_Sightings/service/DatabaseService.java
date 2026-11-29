@@ -87,6 +87,35 @@ public class DatabaseService {
     }
 
     /**
+     * Whether the application can use the database right now.
+     *
+     * <p>UNKNOWN probes once and remembers the answer. UP is trusted,
+     * because every query opens its own connection anyway: if the database
+     * goes away, the next query fails and the exception advice flips the
+     * state to DOWN. DOWN is not probed again, so the user has to retry
+     * from the connection form.
+     *
+     * <p>This is the only place where the state changes, so the request
+     * interceptor and the home page can never disagree about whether the
+     * database is usable.
+     */
+    public boolean ensureConnected() {
+        return switch (DatabaseConfig.state()) {
+        case UP -> true;
+        case DOWN -> false;
+        case UNKNOWN -> {
+            String error = probeCurrentConnection();
+            if (error == null) {
+                DatabaseConfig.markUp();
+                yield true;
+            }
+            DatabaseConfig.markDown(error);
+            yield false;
+        }
+        };
+    }
+
+    /**
      * Opens a connection with the given credentials, using a short connect
      * timeout so an unreachable host fails quickly instead of hanging.
      */

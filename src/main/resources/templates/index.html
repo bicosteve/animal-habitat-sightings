@@ -31,6 +31,12 @@
 
 <main class="container-fluid mt-4">
 
+    <!-- The connection form, shown when the database cannot be reached. -->
+    <div th:if="${databaseForm != null}">
+    <div th:replace="~{fragments/credentials-form :: form}"></div>
+    </div>
+
+    <div th:unless="${databaseForm != null}">
     <div class="row g-3">
 
     <!-- Left panel: quick actions -->
@@ -195,6 +201,7 @@
         </div>
     </aside>
 
+    </div>
     </div>
 
 </main>

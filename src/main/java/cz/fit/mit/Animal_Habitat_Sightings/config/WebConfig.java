@@ -7,9 +7,13 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * Registers the {@link DatabaseConnectionInterceptor}.
  *
+ * <p>The home page is left alone as well: it decides by itself whether to
+ * show the dashboard or the connection form, so it must not be redirected
+ * away before it can decide.
+ *
  * <p>The connection form itself, the static resources and the error page are
- * left alone: the form has to stay reachable while the database is down,
- * and it would be useless without its stylesheet and scripts.
+ * left alone too: the form has to stay reachable while the database is
+ * down, and it would be useless without its stylesheet and scripts.
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -25,6 +29,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(databaseConnectionInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
+                        "/",
                         "/database",
                         "/css/**",
                         "/js/**",

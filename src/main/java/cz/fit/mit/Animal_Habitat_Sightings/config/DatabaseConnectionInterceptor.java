@@ -10,22 +10,12 @@ import org.springframework.web.servlet.HandlerInterceptor;
  * Sends the user to the connection form while the application cannot reach
  * the database.
  *
- * <p>The application knows three things about the connection: it has not
- * tried yet ({@link DatabaseConfig.State#UNKNOWN}), it works
- * ({@link DatabaseConfig.State#UP}) or it does not
- * ({@link DatabaseConfig.State#DOWN}).
- *
- * <ul>
- *   <li>{@code UNKNOWN} — the first request probes the database once. If it
- *       works the request continues normally; if it does not, the user is
- *       sent to the connection form.</li>
- *   <li>{@code UP} — the request continues, without any extra connection.</li>
- *   <li>{@code DOWN} — the request is sent to the connection form straight
- *       away, without probing again.</li>
- * </ul>
- *
- * <p>Probing only happens in the {@code UNKNOWN} state, so a working
- * application pays for no extra connection at all.
+ * <p>The decision itself belongs to
+ * {@link cz.fit.mit.Animal_Habitat_Sightings.service.DatabaseService#ensureConnected()},
+ * so this interceptor and the home page can never disagree about whether
+ * the database is usable. Probing only happens in the
+ * {@link DatabaseConfig.State#UNKNOWN} state, so a working application pays
+ * for no extra connection at all.
  */
 @Component
 public class DatabaseConnectionInterceptor implements HandlerInterceptor {
@@ -41,24 +31,10 @@ public class DatabaseConnectionInterceptor implements HandlerInterceptor {
                              HttpServletResponse response,
                              Object handler) throws Exception {
 
-        switch (DatabaseConfig.state()) {
-            case UP -> {
-                return true;
-            }
-            case DOWN -> {
-                return redirectToForm(request, response);
-            }
-            default -> {
-                // Nothing has been tried yet: find out once.
-                String error = databaseService.probeCurrentConnection();
-                if (error == null) {
-                    DatabaseConfig.markUp();
-                    return true;
-                }
-                DatabaseConfig.markDown(error);
-                return redirectToForm(request, response);
-            }
+        if (databaseService.ensureConnected()) {
+            return true;
         }
+        return redirectToForm(request, response);
     }
 
     private boolean redirectToForm(HttpServletRequest request, HttpServletResponse response)
