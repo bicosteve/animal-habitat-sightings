@@ -17,6 +17,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -174,6 +175,13 @@ class RedirectsToDashboardTest {
     @Test
     void deletingASightingReturnsToTheDashboard() throws Exception {
         mockMvc.perform(post("/sightings/1/delete"))
+        .andExpect(status().isFound())
+        .andExpect(redirectedUrl("/"));
+    }
+
+    @Test
+    void theOldHabitatMapRouteLeadsToTheDashboard() throws Exception {
+        mockMvc.perform(get("/habitats/map"))
         .andExpect(status().isFound())
         .andExpect(redirectedUrl("/"));
     }
