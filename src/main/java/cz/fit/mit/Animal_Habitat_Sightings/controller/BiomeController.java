@@ -10,8 +10,11 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+
+import java.util.Map;
 
 @Controller
 @RequestMapping("/biomes")
@@ -27,6 +30,23 @@ public class BiomeController {
     public String listBiomes(Model model) throws Exception {
         model.addAttribute("biomes", biomeService.getAllBiomes());
         return "biomes";
+    }
+
+    /**
+     * The detail page of one biome, with the habitats inside it.
+     */
+    @GetMapping("/{biomeId}")
+    public String showBiome(@PathVariable long biomeId, Model model)
+    throws Exception {
+
+        Map<String, Object> details = biomeService.getBiomeDetails(biomeId);
+        if (details == null) {
+            return "redirect:/biomes";
+        }
+
+        model.addAttribute("biome", details);
+        model.addAttribute("habitats", biomeService.getHabitatsInBiome(biomeId));
+        return "biome-detail";
     }
 
     @GetMapping("/new")

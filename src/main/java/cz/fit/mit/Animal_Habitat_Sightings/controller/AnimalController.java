@@ -32,6 +32,24 @@ public class AnimalController {
         return "animals";
     }
 
+    /**
+     * The detail page of one animal, with the number of habitats and
+     * sightings that reference it.
+     */
+    @GetMapping("/{animalId}")
+    public String showAnimal(@PathVariable long animalId, Model model)
+    throws Exception {
+
+        Animal animal = animalService.getAnimalById(animalId);
+        if (animal == null) {
+            return "redirect:/animals";
+        }
+
+        model.addAttribute("animal", animal);
+        model.addAttribute("impact", animalService.getDeletionImpact(animalId));
+        return "animal-detail";
+    }
+
     @GetMapping("/new")
     public String showAddForm(Model model) {
         model.addAttribute("animal", new Animal());

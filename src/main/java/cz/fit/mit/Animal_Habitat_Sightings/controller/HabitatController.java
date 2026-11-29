@@ -36,6 +36,29 @@ public class HabitatController {
         return "habitats";
     }
 
+    /**
+     * The detail page of one habitat: the checkpoints inside its
+     * polygon, the biomes that intersect it and the sightings within it.
+     */
+    @GetMapping("/{habitatId}")
+    public String showHabitat(@PathVariable long habitatId, Model model)
+    throws Exception {
+
+        Map<String, Object> details = habitatService.getHabitatDetails(habitatId);
+        if (details == null) {
+            return "redirect:/habitats";
+        }
+
+        model.addAttribute("habitat", details);
+        model.addAttribute("checkpoints",
+        checkpointService.getCheckpointsInHabitat(habitatId));
+        model.addAttribute("biomes",
+        habitatService.getIntersectingBiomes(habitatId));
+        model.addAttribute("sightings",
+        habitatService.getSightingsInHabitat(habitatId));
+        return "habitat-detail";
+    }
+
     @GetMapping("/new")
     public String showAddForm(Model model) throws Exception {
         model.addAttribute("habitat", new HabitatForm());
