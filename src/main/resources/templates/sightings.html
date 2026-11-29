@@ -101,9 +101,9 @@
                                         ? #temporals.format(sighting.sightedAt, 'yyyy-MM-dd HH:mm')
                                         : '—'}">2026-01-01 12:00</td>
 
-                        <td th:text="${sighting.latitude != null
-                                        ? #numbers.formatDecimal(sighting.latitude, 1, 5)
-                                          + ', ' + #numbers.formatDecimal(sighting.longitude, 1, 5)
+                        <td th:text="${sighting['latitude'] != null
+                                        ? #numbers.formatDecimal(sighting['latitude'], 1, 5)
+                                          + ', ' + #numbers.formatDecimal(sighting['longitude'], 1, 5)
                                         : '—'}">49.19510, 16.60680</td>
 
                         <td>

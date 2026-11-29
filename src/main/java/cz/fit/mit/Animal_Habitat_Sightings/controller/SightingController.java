@@ -94,7 +94,7 @@ public class SightingController {
                     "Sighting saved, but the image could not be fully processed.");
         }
 
-        return "redirect:/sightings";
+        return "redirect:/";
     }
 
     /**
@@ -152,7 +152,7 @@ public class SightingController {
         sightingService.deleteSighting(sightingId);
         redirectAttributes.addFlashAttribute("success",
                 "Sighting deleted, along with its photo.");
-        return "redirect:/sightings";
+        return "redirect:/";
     }
 
     /**

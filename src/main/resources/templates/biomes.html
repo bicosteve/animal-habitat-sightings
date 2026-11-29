@@ -53,7 +53,7 @@
                     <tbody>
                     <tr th:each="biome : ${biomes}">
                         <td th:text="${biome.biomeId}">1</td>
-                        <td th:text="${biome.biomeName}">Biome name</td>
+                        <td><a th:href="@{/biomes/{id}(id=${biome.biomeId})}" th:text="${biome.biomeName}">Biome name</a></td>
                         <td th:text="${biome.description}">Description</td>
                         <td><span class="text-muted">&mdash;</span></td>
                     </tr>

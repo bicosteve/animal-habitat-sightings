@@ -78,7 +78,7 @@ public class AnimalController {
             throw ex;
         }
 
-        return "redirect:/animals";
+        return "redirect:/";
     }
 
     @GetMapping("/{animalId}/edit")
@@ -124,7 +124,7 @@ public class AnimalController {
             throw ex;
         }
 
-        return "redirect:/animals";
+        return "redirect:/";
     }
 
     /**
@@ -144,7 +144,7 @@ public class AnimalController {
         animalService.deleteAnimal(animalId);
         redirectAttributes.addFlashAttribute("success",
                 "Animal deleted, along with its sightings and habitats.");
-        return "redirect:/animals";
+        return "redirect:/";
     }
 
     /**

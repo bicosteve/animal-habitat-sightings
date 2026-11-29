@@ -66,7 +66,7 @@ public class WildlifeTrailController {
 
         trailService.addTrail(trail);
 
-        return "redirect:/trails";
+        return "redirect:/";
     }
 
     /**
@@ -151,7 +151,7 @@ public class WildlifeTrailController {
 
         trailService.updateTrail(trail);
 
-        return "redirect:/trails";
+        return "redirect:/";
     }
 
     @PostMapping("/{trailId}/delete")
@@ -160,7 +160,7 @@ public class WildlifeTrailController {
 
         trailService.deleteTrail(trailId);
         redirectAttributes.addFlashAttribute("success", "Trail deleted.");
-        return "redirect:/trails";
+        return "redirect:/";
     }
 
     /**

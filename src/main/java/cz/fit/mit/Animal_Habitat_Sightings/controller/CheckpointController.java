@@ -67,7 +67,7 @@ public class CheckpointController {
 
         checkpointService.addCheckpoint(checkpoint);
 
-        return "redirect:/checkpoints";
+        return "redirect:/";
     }
 
     /**
@@ -152,7 +152,7 @@ public class CheckpointController {
 
         checkpointService.updateCheckpoint(checkpoint);
 
-        return "redirect:/checkpoints";
+        return "redirect:/";
     }
 
     @PostMapping("/{checkpointId}/delete")
@@ -161,6 +161,6 @@ public class CheckpointController {
 
         checkpointService.deleteCheckpoint(checkpointId);
         redirectAttributes.addFlashAttribute("success", "Checkpoint deleted.");
-        return "redirect:/checkpoints";
+        return "redirect:/";
     }
 }

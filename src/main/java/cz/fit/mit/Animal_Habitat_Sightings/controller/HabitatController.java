@@ -93,7 +93,7 @@ public class HabitatController {
 
         habitatService.addHabitat(habitat);
 
-        return "redirect:/habitats";
+        return "redirect:/";
     }
 
     @GetMapping("/map")

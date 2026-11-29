@@ -78,6 +78,6 @@ public class BiomeController {
 
         biomeService.addBiome(biome);
 
-        return "redirect:/biomes";
+        return "redirect:/";
     }
 }
