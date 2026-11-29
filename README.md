@@ -41,9 +41,14 @@ browsable list, and most support full create / view / edit / delete.
 
 Key capabilities:
 
-- **A dashboard home page** that lists the animals, sightings, and habitats
-  added so far, with quick-action buttons to add each, and links to the
-  analysis tools.
+- **A dashboard home page** that lists every stored animal, habitat, biome,
+  checkpoint, trail and sighting — one table per entity type. Every row opens
+  the detail page of that record, and an empty database explains what to add
+  first, in the order the data depends on each other.
+- **A runtime credentials form.** The application starts without any
+  configuration. When the database cannot be reached, the home page asks for
+  the JDBC URL, the Oracle user and the password, and tests them before it
+  saves them. The same form is always available at `GET /database`.
 - **Interactive geometry drawing.** Habitats and biomes are drawn as polygons,
   trails as lines, checkpoints and sightings as points, directly on a
   **Leaflet** map using the **Leaflet-Geoman** drawing controls. The drawn
@@ -146,7 +151,7 @@ Notes on the design:
 animal-habitat-sightings/
 ├── pom.xml                       # Maven build + dependencies
 ├── mvnw, mvnw.cmd                # Maven wrapper
-├── .env-example                  # Template for the required DB credentials
+├── .env-example                  # Template for the optional DB credentials
 ├── schemas/
 │   ├── 01_schema.sql             # Tables, triggers, spatial metadata
 │   ├── 02_data.sql               # Demonstration data
@@ -185,10 +190,15 @@ in order:
 @schemas/02_data.sql     -- optional: demonstration data
 ```
 
-### 2. Configure credentials
+### 2. Configure credentials (optional)
 
-Copy the example environment file and fill in your own Oracle connection
-details:
+The application starts **without** a `.env` file. If it cannot reach the
+database, the home page shows a form asking for three values — the JDBC URL,
+the Oracle user and the password — and tests the connection before it saves
+them. The same form is always available at `GET /database`.
+
+To store the credentials once instead, copy the example environment file and
+fill in your own Oracle connection details:
 
 ```bash
 cp .env-example .env
@@ -204,6 +214,14 @@ DB_PASSWORD=your-password
 
 The `.env` file is git-ignored and must **not** be committed. Its values are
 read into `application.yaml` via `spring-dotenv`.
+
+All three variables are **optional**: the placeholders in `application.yaml`
+have empty defaults, so a missing `.env` only means that the application
+starts with the credentials form instead of with a working connection.
+
+The credentials are global — one set for the whole application, not one per
+user. There is no login: the Oracle user name is the only identity the
+application knows.
 
 ### 3. Run the application
 
@@ -233,15 +251,19 @@ java -jar target/Animal-Habitat-Sightings-0.0.1-SNAPSHOT.jar
 
 | Area | Route | Purpose |
 |---|---|---|
-| Home | `GET /` | Dashboard: lists animals, sightings, habitats |
+| Home | `GET /` | Dashboard: the credentials form, or the six entity tables |
+| Database | `GET /database`, `POST /database` | Enter and test the database credentials |
 | Analysis | `GET /analysis` | Area/perimeter + distance analysis page |
 | Analysis | `POST /analysis/distance` | Compute distance between two features |
-| Animals | `GET /animals`, `/animals/new`, `POST /animals`, `GET /animals/{id}/edit`, `POST /animals/{id}`, `POST /animals/{id}/delete` | Manage animals |
-| Habitats | `GET /habitats`, `/habitats/new`, `POST /habitats`, `GET /habitats/{id}/details`, `GET /habitats/map` | Manage habitats |
-| Biomes | `GET /biomes`, `/biomes/new`, `POST /biomes` | Manage biomes |
+| Animals | `GET /animals`, `GET /animals/{id}`, `/animals/new`, `POST /animals`, `GET /animals/{id}/edit`, `POST /animals/{id}`, `POST /animals/{id}/delete` | Manage animals |
+| Habitats | `GET /habitats`, `GET /habitats/{id}`, `/habitats/new`, `POST /habitats`, `GET /habitats/{id}/details`, `GET /habitats/map` (renders the dashboard today) | Manage habitats |
+| Biomes | `GET /biomes`, `GET /biomes/{id}`, `/biomes/new`, `POST /biomes` | Manage biomes |
 | Sightings | `GET /sightings`, `/sightings/new`, `POST /sightings`, `GET /sightings/{id}`, `GET /sightings/{id}/image`, `POST /sightings/{id}/delete` | Manage sightings + photos |
-| Checkpoints | `GET /checkpoints`, `/checkpoints/new`, `POST /checkpoints`, `GET /checkpoints/{id}`, `GET /checkpoints/{id}/edit`, `POST /checkpoints/{id}`, `POST /checkpoints/{id}/delete` | Manage checkpoints |
-| Trails | `GET /trails`, `/trails/new`, `POST /trails`, `GET /trails/{id}`, `GET /trails/{id}/edit`, `POST /trails/{id}`, `POST /trails/{id}/delete` | Manage wildlife trails |
+| Checkpoints | `GET /checkpoints`, `GET /checkpoints/{id}`, `/checkpoints/new`, `POST /checkpoints`, `GET /checkpoints/{id}/edit`, `POST /checkpoints/{id}`, `POST /checkpoints/{id}/delete` | Manage checkpoints |
+| Trails | `GET /trails`, `GET /trails/{id}`, `/trails/new`, `POST /trails`, `GET /trails/{id}/edit`, `POST /trails/{id}`, `POST /trails/{id}/delete` | Manage wildlife trails |
+
+Every save, every edit and every delete returns to the dashboard (`GET /`).
+The six list pages stay in the navigation bar as well.
 
 ---
 
@@ -258,8 +280,9 @@ The following are known gaps and natural next steps rather than committed work:
 
   Bringing every entity up to the same create/view/edit/delete standard would
   make the app consistent.
-- **Restore the standalone map.** After the home-page redesign, `/habitats/map`
-  still renders the (now map-less) dashboard view and should be pointed at a
+- **Restore the standalone map.** The `/habitats/map` route still renders the
+  dashboard view, and the "Open Map" button that pointed at it has been
+  removed, so nothing links to it any more. It should be pointed at a
   dedicated map page again.
 - **Spatial relationship queries in the UI.** The repositories already contain
   useful spatial queries that aren't yet surfaced — e.g. trails intersecting a
@@ -273,9 +296,11 @@ The following are known gaps and natural next steps rather than committed work:
   performance and robustness under load.
 - **Authentication and authorisation.** There is currently no login; adding
   Spring Security would allow per-user data and protect the mutating endpoints.
-- **Automated tests.** The project is validated by compilation and manual
-  testing against a live Oracle instance. Repository/controller tests (e.g.
-  against a test schema or a spatial-capable test container) would catch
-  regressions earlier.
+- **Automated tests.** The web layer is covered by 49 automated tests (MockMvc,
+  with the services mocked): the dashboard, the detail pages, the list pages,
+  the redirects after a save, and the connection state machine. The
+  repositories and the SQL are still only exercised by hand against a live
+  Oracle instance — repository tests (e.g. against a test schema or a
+  spatial-capable test container) would catch regressions there earlier.
 - **Input and UX polish.** Richer validation messages, pagination for large
   lists, and sortable/filterable tables.
