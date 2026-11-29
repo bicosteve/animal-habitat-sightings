@@ -35,11 +35,9 @@ public class DatabaseController {
 
     @GetMapping
     public String showForm(Model model) {
-        DatabaseForm form = new DatabaseForm();
         // Show what the application is currently trying to use, so only the
         // wrong part has to be corrected. The password is never shown.
-        form.setJdbcUrl(DatabaseConfig.url());
-        form.setUsername(DatabaseConfig.username());
+        DatabaseForm form = databaseService.currentForm();
 
         String lastError = DatabaseConfig.lastError();
         if (lastError != null) {
@@ -58,6 +56,14 @@ public class DatabaseController {
     public String save(@Valid @ModelAttribute(FORM) DatabaseForm form,
                        BindingResult result,
                        Model model) {
+
+        if (result.hasErrors()) {
+            // A blank field is reported here, without the driver ever
+            // being asked to connect.
+            form.setPassword("");
+            model.addAttribute(FORM, form);
+            return "database";
+        }
 
         String error = databaseService.testConnection(
                 form.getJdbcUrl(), form.getUsername(), form.getPassword());

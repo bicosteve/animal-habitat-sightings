@@ -1,6 +1,7 @@
 package cz.fit.mit.Animal_Habitat_Sightings.service;
 
 import cz.fit.mit.Animal_Habitat_Sightings.config.DatabaseConfig;
+import cz.fit.mit.Animal_Habitat_Sightings.model.forms.DatabaseForm;
 import org.springframework.stereotype.Service;
 
 import java.net.ConnectException;
@@ -57,6 +58,20 @@ public class DatabaseService {
         } catch (SQLException e) {
             return describe(e);
         }
+    }
+
+    /**
+     * A form pre-filled with the credentials the application currently
+     * uses, so only the wrong part has to be corrected.
+     *
+     * <p>The password is never pre-filled: it is never read back into a
+     * page.
+     */
+    public DatabaseForm currentForm() {
+        DatabaseForm form = new DatabaseForm();
+        form.setJdbcUrl(DatabaseConfig.url());
+        form.setUsername(DatabaseConfig.username());
+        return form;
     }
 
     /**
