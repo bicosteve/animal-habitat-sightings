@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head>
@@ -99,6 +98,9 @@
                                 <a th:href="@{/animals/new}" class="btn btn-warning">+ Add Animal</a>
                                 <a th:href="@{/sightings/new}" class="btn btn-primary">+ Add Sighting</a>
                                 <a th:href="@{/habitats/new}" class="btn btn-success">+ Add Habitat</a>
+                                <a th:href="@{/biomes/new}" class="btn btn-info">+ Add Biome</a>
+                                <a th:href="@{/checkpoints/new}" class="btn btn-secondary">+ Add Checkpoint</a>
+                                <a th:href="@{/trails/new}" class="btn btn-dark">+ Add Trail</a>
                             </div>
                         </div>
 
@@ -145,7 +147,7 @@
                                                     class="js-row"
                                                     th:data-href="@{/animals/{id}(id=${animal.animalId})}">
                                                     <td th:text="${animal.animalId}">1</td>
-                                                    <td th:text="${animal.animalName}">Animal name</td>
+                                                    <td><a th:href="@{/animals/{id}(id=${animal.animalId})}" th:text="${animal.animalName}">Animal name</a></td>
                                                     <td>
                                                         <span th:if="${animal.description}"
                                                             th:text="${animal.description}">Description</span>
@@ -185,7 +187,7 @@
                                                     class="js-row"
                                                     th:data-href="@{/habitats/{id}(id=${habitat.habitatId})}">
                                                     <td th:text="${habitat.habitatId}">1</td>
-                                                    <td th:text="${habitat.habitatName}">Habitat name</td>
+                                                    <td><a th:href="@{/habitats/{id}(id=${habitat.habitatId})}" th:text="${habitat.habitatName}">Habitat name</a></td>
                                                     <td>
                                                         <span th:if="${animalNames[habitat.animalId]}"
                                                             th:text="${animalNames[habitat.animalId]}">Animal name</span>
@@ -226,7 +228,7 @@
                                                     class="js-row"
                                                     th:data-href="@{/biomes/{id}(id=${biome.biomeId})}">
                                                     <td th:text="${biome.biomeId}">1</td>
-                                                    <td th:text="${biome.biomeName}">Biome name</td>
+                                                    <td><a th:href="@{/biomes/{id}(id=${biome.biomeId})}" th:text="${biome.biomeName}">Biome name</a></td>
                                                     <td>
                                                         <span th:if="${biome.description}"
                                                             th:text="${biome.description}">Description</span>
@@ -266,7 +268,7 @@
                                                     class="js-row"
                                                     th:data-href="@{/checkpoints/{id}(id=${checkpoint.checkpointId})}">
                                                     <td th:text="${checkpoint.checkpointId}">1</td>
-                                                    <td th:text="${checkpoint.checkpointName}">Checkpoint name</td>
+                                                    <td><a th:href="@{/checkpoints/{id}(id=${checkpoint.checkpointId})}" th:text="${checkpoint.checkpointName}">Checkpoint name</a></td>
                                                     <td>
                                                         <span th:if="${checkpoint.checkpointType}"
                                                             th:text="${checkpoint.checkpointType}">Type</span>
@@ -306,7 +308,7 @@
                                                     class="js-row"
                                                     th:data-href="@{/trails/{id}(id=${trail.trailId})}">
                                                     <td th:text="${trail.trailId}">1</td>
-                                                    <td th:text="${trail.trailName}">Trail name</td>
+                                                    <td><a th:href="@{/trails/{id}(id=${trail.trailId})}" th:text="${trail.trailName}">Trail name</a></td>
                                                     <td>
                                                         <span th:if="${trail.description}"
                                                             th:text="${trail.description}">Description</span>
@@ -347,7 +349,7 @@
                                                     class="js-row"
                                                     th:data-href="@{/sightings/{id}(id=${sighting['sightingId']})}">
                                                     <td th:text="${sighting['sightingId']}">1</td>
-                                                    <td th:text="${sighting['animalName']}">Animal name</td>
+                                                    <td><a th:href="@{/sightings/{id}(id=${sighting['sightingId']})}" th:text="${sighting['animalName']}">Animal name</a></td>
                                                     <td th:text="${sighting['sightedAt'] != null ? #temporals.format(sighting['sightedAt'], 'yyyy-MM-dd HH:mm') : '—'}">2026-01-01 12:00</td>
                                                     <td>
                                                         <span th:if="${sighting['notes']}"

@@ -37,11 +37,14 @@ public class AnimalController {
      * sightings that reference it.
      */
     @GetMapping("/{animalId}")
-    public String showAnimal(@PathVariable long animalId, Model model)
-    throws Exception {
+    public String showAnimal(@PathVariable long animalId,
+    Model model,
+    RedirectAttributes redirectAttributes) throws Exception {
 
         Animal animal = animalService.getAnimalById(animalId);
         if (animal == null) {
+            redirectAttributes.addFlashAttribute("warning",
+                "That animal no longer exists.");
             return "redirect:/animals";
         }
 

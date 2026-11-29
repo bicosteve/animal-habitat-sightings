@@ -61,10 +61,10 @@
                 </div>
             </div>
 
-            <!-- The habitats whose polygon lies inside the biome polygon. -->
+            <!-- The habitats whose polygon intersects the biome polygon. -->
             <div class="card shadow-sm mb-4">
                 <div class="card-header">
-                    <strong>Habitats in this biome</strong>
+                    <strong>Habitats intersecting this biome</strong>
                 </div>
 
                 <div class="table-responsive" th:if="${!#lists.isEmpty(habitats)}">
@@ -91,7 +91,7 @@
 
                 <div class="card-body" th:if="${#lists.isEmpty(habitats)}">
                     <p class="text-muted mb-0">
-                        No habitats inside this biome.
+                        No habitats intersect this biome.
                     </p>
                 </div>
             </div>

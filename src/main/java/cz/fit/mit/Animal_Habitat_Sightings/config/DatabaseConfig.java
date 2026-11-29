@@ -1,5 +1,8 @@
 package cz.fit.mit.Animal_Habitat_Sightings.config;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * The database connection details the application uses at runtime.
  *
@@ -42,6 +45,18 @@ public final class DatabaseConfig {
         DOWN
     }
 
+    /**
+      * Matches a JDBC URL that carries the credentials inside the URL
+      * itself, for example {@code jdbc:oracle:thin:scott/tiger@host:1521/svc}
+      * or {@code jdbc:mysql://user:pass@host:3306/db}.
+      *
+      * <p>Group 1 is the part before the credentials, group 2 the
+      * credentials, group 3 the host and everything after it.
+      */
+    private static final Pattern URL_WITH_CREDENTIALS = Pattern.compile(
+        "^((?:jdbc:[A-Za-z0-9_]+:[A-Za-z0-9_]+:)"
+                + "|(?:[A-Za-z][A-Za-z0-9+.-]*:)*//)([^@]*)@(.*)$");
+
     private static volatile String url;
     private static volatile String username;
     private static volatile String password;
@@ -67,6 +82,28 @@ public final class DatabaseConfig {
      */
     public static String password() {
         return password;
+    }
+
+    /**
+      * The URL without the credentials that may be embedded in it.
+      *
+      * <p>The URL is written back into the form, so a password that was
+      * typed into it would end up in the HTML. The credentials are removed
+      * for display only: the application keeps connecting with the URL
+      * exactly as it was given.
+      */
+    public static String withoutEmbeddedCredentials(String url) {
+        if (url == null || url.isBlank()) {
+            return url;
+        }
+
+        Matcher matcher = URL_WITH_CREDENTIALS.matcher(url);
+        if (!matcher.matches() || matcher.group(2).isEmpty()) {
+            // There are no credentials in the URL, so there is nothing to remove.
+            return url;
+        }
+
+        return matcher.group(1) + "@" + matcher.group(3);
     }
 
     /** What the application currently knows about the connection. */

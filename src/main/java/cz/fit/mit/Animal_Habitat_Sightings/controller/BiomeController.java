@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Map;
 
@@ -36,11 +37,14 @@ public class BiomeController {
      * The detail page of one biome, with the habitats inside it.
      */
     @GetMapping("/{biomeId}")
-    public String showBiome(@PathVariable long biomeId, Model model)
-    throws Exception {
+    public String showBiome(@PathVariable long biomeId,
+    Model model,
+    RedirectAttributes redirectAttributes) throws Exception {
 
         Map<String, Object> details = biomeService.getBiomeDetails(biomeId);
         if (details == null) {
+            redirectAttributes.addFlashAttribute("warning",
+                "That biome no longer exists.");
             return "redirect:/biomes";
         }
 

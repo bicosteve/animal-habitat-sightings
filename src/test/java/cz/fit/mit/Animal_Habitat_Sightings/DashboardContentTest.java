@@ -118,12 +118,12 @@ class DashboardContentTest {
 
         mockMvc.perform(get("/"))
         .andExpect(status().isOk())
-        .andExpect(content().string(containsString("/animals/1")))
-        .andExpect(content().string(containsString("/habitats/2")))
-        .andExpect(content().string(containsString("/biomes/3")))
-        .andExpect(content().string(containsString("/checkpoints/4")))
-        .andExpect(content().string(containsString("/trails/5")))
-        .andExpect(content().string(containsString("/sightings/6")));
+        .andExpect(content().string(containsString("<a href=\"/animals/1\"")))
+        .andExpect(content().string(containsString("<a href=\"/habitats/2\"")))
+        .andExpect(content().string(containsString("<a href=\"/biomes/3\"")))
+        .andExpect(content().string(containsString("<a href=\"/checkpoints/4\"")))
+        .andExpect(content().string(containsString("<a href=\"/trails/5\"")))
+        .andExpect(content().string(containsString("<a href=\"/sightings/6\"")));
     }
 
     @Test

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Map;
 
@@ -41,11 +42,14 @@ public class HabitatController {
      * polygon, the biomes that intersect it and the sightings within it.
      */
     @GetMapping("/{habitatId}")
-    public String showHabitat(@PathVariable long habitatId, Model model)
-    throws Exception {
+    public String showHabitat(@PathVariable long habitatId,
+    Model model,
+    RedirectAttributes redirectAttributes) throws Exception {
 
         Map<String, Object> details = habitatService.getHabitatDetails(habitatId);
         if (details == null) {
+            redirectAttributes.addFlashAttribute("warning",
+                "That habitat no longer exists.");
             return "redirect:/habitats";
         }
 
@@ -97,9 +101,10 @@ public class HabitatController {
     }
 
     @GetMapping("/map")
-    public String showHabitatMap(Model model) throws Exception {
-        model.addAttribute("habitats", habitatService.getAllHabitats());
-        return "index";
+    public String showHabitatMap() {
+        // The dedicated map page does not exist any more. The dashboard
+        // is what this route leads to now.
+        return "redirect:/";
     }
 
     /**

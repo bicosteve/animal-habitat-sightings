@@ -136,7 +136,7 @@ class DetailPagesTest {
     }
 
     @Test
-    void theBiomePageShowsTheHabitatsInsideIt() throws Exception {
+    void theBiomePageShowsTheHabitatsThatIntersectIt() throws Exception {
         when(biomeService.getBiomeDetails(4L)).thenReturn(Map.of(
                 "biomeId", 4L, "biomeName", "Woodland", "description", "Trees",
                 "area", 10.0, "perimeter", 20.0));
@@ -146,7 +146,7 @@ class DetailPagesTest {
         mockMvc.perform(get("/biomes/4"))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("Woodland")))
-        .andExpect(content().string(containsString("Habitats in this biome")))
+        .andExpect(content().string(containsString("Habitats intersecting this biome")))
         .andExpect(content().string(containsString("Brno Forest")));
     }
 
@@ -159,7 +159,7 @@ class DetailPagesTest {
 
         mockMvc.perform(get("/biomes/4"))
         .andExpect(status().isOk())
-        .andExpect(content().string(containsString("No habitats inside this biome.")));
+        .andExpect(content().string(containsString("No habitats intersect this biome.")));
     }
 
     @Test

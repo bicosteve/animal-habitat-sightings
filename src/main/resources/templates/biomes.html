@@ -19,6 +19,20 @@
 <div th:replace="~{fragments/navbar :: navbar('biomes')}"></div>
 
 <main class="container mt-4">
+    <div class="alert alert-success alert-dismissible fade show"
+         role="alert"
+         th:if="${success}">
+        <span th:text="${success}">Done</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="alert alert-warning alert-dismissible fade show"
+         role="alert"
+         th:if="${warning}">
+        <span th:text="${warning}">Warning</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>

@@ -69,7 +69,7 @@ public class DatabaseService {
      */
     public DatabaseForm currentForm() {
         DatabaseForm form = new DatabaseForm();
-        form.setJdbcUrl(DatabaseConfig.url());
+        form.setJdbcUrl(DatabaseConfig.withoutEmbeddedCredentials(DatabaseConfig.url()));
         form.setUsername(DatabaseConfig.username());
         return form;
     }

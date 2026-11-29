@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * The database connection details typed on the connection form.
@@ -23,5 +24,6 @@ public class DatabaseForm {
     private String username;
 
     @NotBlank(message = "The database password is required.")
+    @ToString.Exclude
     private String password;
 }

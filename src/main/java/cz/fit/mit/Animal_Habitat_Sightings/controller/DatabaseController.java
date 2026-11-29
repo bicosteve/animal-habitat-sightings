@@ -61,6 +61,9 @@ public class DatabaseController {
             // A blank field is reported here, without the driver ever
             // being asked to connect.
             form.setPassword("");
+            // The URL is echoed back into the form, so the credentials it
+            // may carry are removed before it is shown.
+            form.setJdbcUrl(DatabaseConfig.withoutEmbeddedCredentials(form.getJdbcUrl()));
             model.addAttribute(FORM, form);
             return "database";
         }
@@ -73,6 +76,9 @@ public class DatabaseController {
             // and the error is shown in the URL field.
             result.rejectValue("jdbcUrl", "database.connection", error);
             form.setPassword("");
+            // The URL is echoed back into the form, so the credentials it
+            // may carry are removed before it is shown.
+            form.setJdbcUrl(DatabaseConfig.withoutEmbeddedCredentials(form.getJdbcUrl()));
             model.addAttribute(FORM, form);
             return "database";
         }
