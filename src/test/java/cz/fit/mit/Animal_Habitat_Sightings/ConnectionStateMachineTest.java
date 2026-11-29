@@ -14,59 +14,59 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
- * The connection state machine.
- *
- * <p>UNKNOWN probes once and remembers the answer. UP is trusted, because
- * every query opens its own connection anyway. DOWN is not probed again, so
- * the user has to retry from the connection form.
- */
+* The connection state machine.
+*
+* <p>UNKNOWN probes once and remembers the answer. UP is trusted, because
+* every query opens its own connection anyway. DOWN is not probed again, so
+* the user has to retry from the connection form.
+*/
 class ConnectionStateMachineTest {
 
- private DatabaseService service;
+    private DatabaseService service;
 
- @BeforeEach
- void setUp() {
- DatabaseConfig.initialise(null, null, null);
- service = spy(new DatabaseService());
- }
+    @BeforeEach
+    void setUp() {
+        DatabaseConfig.initialise(null, null, null);
+        service = spy(new DatabaseService());
+    }
 
- @AfterEach
- void tearDown() {
- DatabaseConfig.initialise(null, null, null);
- }
+    @AfterEach
+    void tearDown() {
+        DatabaseConfig.initialise(null, null, null);
+    }
 
- @Test
- void anUnknownStateProbesOnceAndThenTrustsTheAnswer() {
- doReturn(null).when(service).probeCurrentConnection();
+    @Test
+    void anUnknownStateProbesOnceAndThenTrustsTheAnswer() {
+        doReturn(null).when(service).probeCurrentConnection();
 
- assertThat(service.ensureConnected()).isTrue();
- assertThat(DatabaseConfig.state()).isEqualTo(DatabaseConfig.State.UP);
+        assertThat(service.ensureConnected()).isTrue();
+        assertThat(DatabaseConfig.state()).isEqualTo(DatabaseConfig.State.UP);
 
- // The second call must not open another connection.
- assertThat(service.ensureConnected()).isTrue();
- verify(service, times(1)).probeCurrentConnection();
- }
+        // The second call must not open another connection.
+        assertThat(service.ensureConnected()).isTrue();
+        verify(service, times(1)).probeCurrentConnection();
+    }
 
- @Test
- void aFailedProbeRecordsTheErrorAndStopsProbing() {
- doReturn("ORA-12170: TNS connect timeout")
- .when(service).probeCurrentConnection();
+    @Test
+    void aFailedProbeRecordsTheErrorAndStopsProbing() {
+        doReturn("ORA-12170: TNS connect timeout")
+        .when(service).probeCurrentConnection();
 
- assertThat(service.ensureConnected()).isFalse();
- assertThat(DatabaseConfig.state()).isEqualTo(DatabaseConfig.State.DOWN);
- assertThat(DatabaseConfig.lastError()).isEqualTo("ORA-12170: TNS connect timeout");
+        assertThat(service.ensureConnected()).isFalse();
+        assertThat(DatabaseConfig.state()).isEqualTo(DatabaseConfig.State.DOWN);
+        assertThat(DatabaseConfig.lastError()).isEqualTo("ORA-12170: TNS connect timeout");
 
- // DOWN is not probed again: the user has to retry from the form.
- assertThat(service.ensureConnected()).isFalse();
- verify(service, times(1)).probeCurrentConnection();
- }
+        // DOWN is not probed again: the user has to retry from the form.
+        assertThat(service.ensureConnected()).isFalse();
+        verify(service, times(1)).probeCurrentConnection();
+    }
 
- @Test
- void anUpStateIsTrustedWithoutAnyConnection() {
- DatabaseConfig.markUp();
+    @Test
+    void anUpStateIsTrustedWithoutAnyConnection() {
+        DatabaseConfig.markUp();
 
- assertThat(service.ensureConnected()).isTrue();
+        assertThat(service.ensureConnected()).isTrue();
 
- verify(service, never()).probeCurrentConnection();
- }
+        verify(service, never()).probeCurrentConnection();
+    }
 }

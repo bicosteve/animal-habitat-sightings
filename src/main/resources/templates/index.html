@@ -1,230 +1,399 @@
 
 <!DOCTYPE html>
-<html lang="en"
-      xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport"
+            content="width=device-width, initial-scale=1.0">
 
-    <title>Animal Habitats &amp; Sightings</title>
+        <title>Animal Habitats &amp; Sightings</title>
 
-    <!-- Bootstrap 5 -->
-    <link
+        <!-- Bootstrap 5 -->
+        <link
             href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
             rel="stylesheet">
 
-    <link rel="stylesheet"
-          th:href="@{/css/style.css}">
+        <link rel="stylesheet"
+            th:href="@{/css/style.css}">
 
-    <style>
-        /* Rows that link to a detail/edit page show a pointer. */
-        tr.js-row {
+        <style>
+            /* Rows that link to a detail/edit page show a pointer. */
+            tr.js-row {
             cursor: pointer;
-        }
-    </style>
-</head>
+            }
+        </style>
+    </head>
 
-<body>
+    <body>
 
-<div th:replace="~{fragments/navbar :: navbar('dashboard')}"></div>
+        <div th:replace="~{fragments/navbar :: navbar('dashboard')}"></div>
 
-<main class="container-fluid mt-4">
+        <main class="container-fluid mt-4">
 
-    <!-- The connection form, shown when the database cannot be reached. -->
-    <div th:if="${databaseForm != null}">
-    <div th:replace="~{fragments/credentials-form :: form}"></div>
-    </div>
-
-    <div th:unless="${databaseForm != null}">
-    <div class="row g-3">
-
-    <!-- Left panel: quick actions -->
-    <aside class="col-12 col-lg-3">
-        <div class="card shadow-sm">
-            <div class="card-header">
-                <strong>Quick Actions</strong>
+            <!-- The connection form, shown when the database cannot be reached. -->
+            <div th:if="${databaseForm != null}">
+                <div th:replace="~{fragments/credentials-form :: form}"></div>
             </div>
-            <div class="card-body d-grid gap-2">
-                <a th:href="@{/animals/new}" class="btn btn-warning">+ Add Animal</a>
-                <a th:href="@{/sightings/new}" class="btn btn-primary">+ Add Sighting</a>
-                <a th:href="@{/habitats/new}" class="btn btn-success">+ Add Habitat</a>
-            </div>
-        </div>
-    </aside>
 
-    <!-- Middle panel: listed entities -->
-    <section class="col-12 col-lg-6">
+            <div th:unless="${databaseForm != null}">
 
-    <!-- Animals -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>Animals</strong>
-            <a th:href="@{/animals}" class="small">View all &rarr;</a>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
-                <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Animal Name</th>
-                    <th>Description</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="animal : ${animals}"
-                    class="js-row"
-                    th:data-href="@{/animals/{id}/edit(id=${animal.animalId})}">
-                    <td th:text="${animal.animalId}">1</td>
-                    <td th:text="${animal.animalName}">Animal name</td>
-                    <td>
-                        <span th:if="${animal.description}"
-                              th:text="${animal.description}">Description</span>
-                        <span th:unless="${animal.description}" class="text-muted">&mdash;</span>
-                    </td>
-                </tr>
-                <tr th:if="${#lists.isEmpty(animals)}">
-                    <td colspan="3" class="text-center text-muted">
-                        No animals added yet.
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Sightings -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>Sightings</strong>
-            <a th:href="@{/sightings}" class="small">View all &rarr;</a>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
-                <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Image</th>
-                    <th>Animal</th>
-                    <th>Date</th>
-                    <th>Location</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="sighting : ${sightings}"
-                    class="js-row"
-                    th:data-href="@{'/sightings/' + ${sighting.sightingId}}">
-                    <td th:text="${sighting.sightingId}">1</td>
-                    <td>
-                        <img th:if="${sighting.hasImage}"
-                             alt="Sighting image"
-                             th:src="@{'/sightings/' + ${sighting.sightingId} + '/image'}"
-                             style="height:40px;width:auto;border-radius:4px;">
-                        <span th:unless="${sighting.hasImage}" class="text-muted">&mdash;</span>
-                    </td>
-                    <td th:text="${sighting.animalName}">Animal name</td>
-                    <td th:text="${sighting.sightedAt != null
-                            ? #temporals.format(sighting.sightedAt, 'yyyy-MM-dd HH:mm')
-                            : '—'}">2026-01-01 12:00</td>
-                    <td th:text="${sighting.latitude != null
-                            ? #numbers.formatDecimal(sighting.latitude, 1, 5)
-                              + ', ' + #numbers.formatDecimal(sighting.longitude, 1, 5)
-                            : '—'}">0.00000, 0.00000</td>
-                </tr>
-                <tr th:if="${#lists.isEmpty(sightings)}">
-                    <td colspan="5" class="text-center text-muted">
-                        No sightings added yet.
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Habitats -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <strong>Habitats</strong>
-            <a th:href="@{/habitats}" class="small">View all &rarr;</a>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
-                <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Habitat Name</th>
-                    <th>Animal</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="habitat : ${habitats}"
-                    class="js-row"
-                    th:data-href="@{'/habitats/' + ${habitat.habitatId} + '/details'}">
-                    <td th:text="${habitat.habitatId}">1</td>
-                    <td th:text="${habitat.habitatName}">Habitat name</td>
-                    <td th:text="${habitat.animalId}">0</td>
-                </tr>
-                <tr th:if="${#lists.isEmpty(habitats)}">
-                    <td colspan="3" class="text-center text-muted">
-                        No habitats added yet.
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    </section>
-
-    <!-- Right panel: analysis -->
-    <aside class="col-12 col-lg-3">
-        <div class="card shadow-sm">
-            <div class="card-header">
-                <strong>Analysis</strong>
-            </div>
-            <div class="card-body">
-                <p class="text-muted small">
-                    Explore the data spatially.
-                </p>
-                <div class="d-grid gap-2">
-                    <a th:href="@{/analysis}" class="btn btn-outline-primary">
-                        Distance Analysis
-                    </a>
-                    <a th:href="@{/habitats/map}" class="btn btn-outline-secondary">
-                        Open Map
-                    </a>
+                <!-- Flash messages: every save and delete now lands on this page. -->
+                <div class="alert alert-success alert-dismissible fade show"
+                    role="alert"
+                    th:if="${success}">
+                    <span th:text="${success}">Done</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
+
+                <div class="alert alert-warning alert-dismissible fade show"
+                    role="alert"
+                    th:if="${warning}">
+                    <span th:text="${warning}">Warning</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <!-- The guide, shown only while nothing at all has been stored. -->
+                <div class="card shadow-sm mb-4"
+                    th:if="${databaseEmpty}">
+                    <div class="card-header">
+                        <strong>No details have been set yet</strong>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            The database is connected but empty. Add the data in this order - each
+                            step needs the ones before it.
+                        </p>
+                        <ol class="mb-0">
+                            <li>
+                                Add an <a th:href="@{/animals/new}">animal</a> - every habitat and
+                                every sighting belongs to one.
+                            </li>
+                            <li>
+                                Add a <a th:href="@{/habitats/new}">habitat</a> and draw its polygon.
+                            </li>
+                            <li>
+                                Add a <a th:href="@{/biomes/new}">biome</a> and draw its polygon.
+                            </li>
+                            <li>
+                                Add a <a th:href="@{/checkpoints/new}">checkpoint</a> and pick its point.
+                            </li>
+                            <li>
+                                Add a <a th:href="@{/trails/new}">wildlife trail</a> and draw its line.
+                            </li>
+                            <li>
+                                Add a <a th:href="@{/sightings/new}">sighting</a> and pick its point.
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+
+                    <!-- Left panel: quick actions and analysis -->
+                    <aside class="col-12 col-lg-3">
+                        <div class="card shadow-sm mb-3">
+                            <div class="card-header">
+                                <strong>Quick Actions</strong>
+                            </div>
+                            <div class="card-body d-grid gap-2">
+                                <a th:href="@{/animals/new}" class="btn btn-warning">+ Add Animal</a>
+                                <a th:href="@{/sightings/new}" class="btn btn-primary">+ Add Sighting</a>
+                                <a th:href="@{/habitats/new}" class="btn btn-success">+ Add Habitat</a>
+                            </div>
+                        </div>
+
+                        <div class="card shadow-sm">
+                            <div class="card-header">
+                                <strong>Analysis</strong>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted small">
+                                    Explore the data spatially.
+                                </p>
+                                <div class="d-grid gap-2">
+                                    <a th:href="@{/analysis}" class="btn btn-outline-primary">
+                                        Distance Analysis
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <!-- Middle panel: every stored entity, one table each -->
+                    <section class="col-12 col-lg-9">
+                        <div class="row g-3">
+
+                            <!-- Animals -->
+                            <div class="col-12 col-xl-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Animals</strong>
+                                        <a th:href="@{/animals}" class="small">View all &rarr;</a>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Animal Name</th>
+                                                    <th>Description</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="animal : ${animals}"
+                                                    class="js-row"
+                                                    th:data-href="@{/animals/{id}(id=${animal.animalId})}">
+                                                    <td th:text="${animal.animalId}">1</td>
+                                                    <td th:text="${animal.animalName}">Animal name</td>
+                                                    <td>
+                                                        <span th:if="${animal.description}"
+                                                            th:text="${animal.description}">Description</span>
+                                                        <span th:unless="${animal.description}" class="text-muted">&mdash;</span>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(animals)}">
+                                                    <td colspan="3" class="text-center text-muted">
+                                                        No animals added yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Habitats -->
+                            <div class="col-12 col-xl-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Habitats</strong>
+                                        <a th:href="@{/habitats}" class="small">View all &rarr;</a>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Habitat Name</th>
+                                                    <th>Animal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="habitat : ${habitats}"
+                                                    class="js-row"
+                                                    th:data-href="@{/habitats/{id}(id=${habitat.habitatId})}">
+                                                    <td th:text="${habitat.habitatId}">1</td>
+                                                    <td th:text="${habitat.habitatName}">Habitat name</td>
+                                                    <td>
+                                                        <span th:if="${animalNames[habitat.animalId]}"
+                                                            th:text="${animalNames[habitat.animalId]}">Animal name</span>
+                                                        <span th:unless="${animalNames[habitat.animalId]}"
+                                                            class="text-muted">&mdash;</span>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(habitats)}">
+                                                    <td colspan="3" class="text-center text-muted">
+                                                        No habitats added yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Biomes -->
+                            <div class="col-12 col-xl-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Biomes</strong>
+                                        <a th:href="@{/biomes}" class="small">View all &rarr;</a>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Biome Name</th>
+                                                    <th>Description</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="biome : ${biomes}"
+                                                    class="js-row"
+                                                    th:data-href="@{/biomes/{id}(id=${biome.biomeId})}">
+                                                    <td th:text="${biome.biomeId}">1</td>
+                                                    <td th:text="${biome.biomeName}">Biome name</td>
+                                                    <td>
+                                                        <span th:if="${biome.description}"
+                                                            th:text="${biome.description}">Description</span>
+                                                        <span th:unless="${biome.description}" class="text-muted">&mdash;</span>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(biomes)}">
+                                                    <td colspan="3" class="text-center text-muted">
+                                                        No biomes added yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Checkpoints -->
+                            <div class="col-12 col-xl-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Checkpoints</strong>
+                                        <a th:href="@{/checkpoints}" class="small">View all &rarr;</a>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Checkpoint Name</th>
+                                                    <th>Type</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="checkpoint : ${checkpoints}"
+                                                    class="js-row"
+                                                    th:data-href="@{/checkpoints/{id}(id=${checkpoint.checkpointId})}">
+                                                    <td th:text="${checkpoint.checkpointId}">1</td>
+                                                    <td th:text="${checkpoint.checkpointName}">Checkpoint name</td>
+                                                    <td>
+                                                        <span th:if="${checkpoint.checkpointType}"
+                                                            th:text="${checkpoint.checkpointType}">Type</span>
+                                                        <span th:unless="${checkpoint.checkpointType}" class="text-muted">&mdash;</span>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(checkpoints)}">
+                                                    <td colspan="3" class="text-center text-muted">
+                                                        No checkpoints added yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Wildlife trails -->
+                            <div class="col-12 col-xl-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Wildlife Trails</strong>
+                                        <a th:href="@{/trails}" class="small">View all &rarr;</a>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Trail Name</th>
+                                                    <th>Description</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="trail : ${trails}"
+                                                    class="js-row"
+                                                    th:data-href="@{/trails/{id}(id=${trail.trailId})}">
+                                                    <td th:text="${trail.trailId}">1</td>
+                                                    <td th:text="${trail.trailName}">Trail name</td>
+                                                    <td>
+                                                        <span th:if="${trail.description}"
+                                                            th:text="${trail.description}">Description</span>
+                                                        <span th:unless="${trail.description}" class="text-muted">&mdash;</span>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(trails)}">
+                                                    <td colspan="3" class="text-center text-muted">
+                                                        No trails added yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sightings -->
+                            <div class="col-12 col-xl-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Sightings</strong>
+                                        <a th:href="@{/sightings}" class="small">View all &rarr;</a>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Animal</th>
+                                                    <th>Date</th>
+                                                    <th>Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="sighting : ${sightings}"
+                                                    class="js-row"
+                                                    th:data-href="@{/sightings/{id}(id=${sighting['sightingId']})}">
+                                                    <td th:text="${sighting['sightingId']}">1</td>
+                                                    <td th:text="${sighting['animalName']}">Animal name</td>
+                                                    <td th:text="${sighting['sightedAt'] != null ? #temporals.format(sighting['sightedAt'], 'yyyy-MM-dd HH:mm') : '—'}">2026-01-01 12:00</td>
+                                                    <td>
+                                                        <span th:if="${sighting['notes']}"
+                                                            th:text="${sighting['notes']}">Notes</span>
+                                                        <span th:unless="${sighting['notes']}" class="text-muted">&mdash;</span>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(sightings)}">
+                                                    <td colspan="4" class="text-center text-muted">
+                                                        No sightings added yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </section>
+
+                </div>
+
             </div>
-        </div>
-    </aside>
 
-    </div>
-    </div>
+        </main>
 
-</main>
+        <!-- Bootstrap JavaScript -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-<!-- Bootstrap JavaScript -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-<script>
-    (function () {
-        // Make each row navigate to its target, except when a link inside it is clicked.
-        document.querySelectorAll('tr.js-row').forEach(function (row) {
+        <script>
+            (function () {
+            // Make each row navigate to its target, except when a link inside it is clicked.
+            document.querySelectorAll('tr.js-row').forEach(function (row) {
             row.addEventListener('click', function (event) {
-                if (event.target.closest('a, button')) {
-                    return;
-                }
-                const href = row.getAttribute('data-href');
-                if (href) {
-                    window.location.href = href;
-                }
+            if (event.target.closest('a, button')) {
+            return;
+            }
+            const href = row.getAttribute('data-href');
+            if (href) {
+            window.location.href = href;
+            }
             });
-        });
-    })();
-</script>
+            });
+            })();
+        </script>
 
-</body>
+    </body>
 </html>
