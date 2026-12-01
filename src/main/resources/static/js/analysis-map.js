@@ -25,6 +25,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const allLayers = L.featureGroup().addTo(map);
 
+    const TYPE_LABEL = {
+        habitat: "Habitat",
+        biome: "Biome",
+        checkpoint: "Checkpoint",
+        trail: "Wildlife Trail",
+        sighting: "Sighting"
+    };
+
+    const TYPE_STYLE = {
+        habitat: { color: "#3388ff", fill: "#3388ff" },
+        biome: { color: "#2e7d32", fill: "#2e7d32" },
+        checkpoint: { color: "#f9a825", fill: "#f9a825" },
+        trail: { color: "#6a1b9a", fill: "#6a1b9a" },
+        sighting: { color: "#d32f2f", fill: "#d32f2f" }
+    };
+
     // --- geometry helpers --------------------------------------------------
 
     // Read polygon rings (gtype 2003) into Leaflet [lat,lng] arrays.
@@ -96,32 +112,43 @@ document.addEventListener("DOMContentLoaded", () => {
         return null;
     }
 
-    // --- 1. area/perimeter polygons ---------------------------------------
+    // --- 1. all spatial features --------------------------------------------
+    if (Array.isArray(allSpatialFeatures)) {
+        allSpatialFeatures.forEach(feature => {
 
-    analysisPolygons.forEach(row => {
-        const layer = drawGeometry(row.geometry, {
-            color: row.type === "Biome" ? "#2e7d32" : "#3388ff",
-            weight: 2,
-            fillColor: row.type === "Biome" ? "#2e7d32" : "#3388ff",
-            fillOpacity: 0.2,
-            pmIgnore: true
+            if (!feature || !feature.geometry) {
+                return;
+            }
+
+            const style = TYPE_STYLE[feature.type];
+
+            if (!style) {
+                return;
+            }
+
+            const layer = drawGeometry(feature.geometry, {
+                color: style.color,
+                weight: 2,
+                fillColor: style.fill,
+                fillOpacity: 0.2,
+                pmIgnore: true
+            });
+
+            if (!layer) {
+                return;
+            }
+
+            const label = `${TYPE_LABEL[feature.type]}: ${feature.name}`;
+
+            layer.bindTooltip(label, {
+                permanent: true,
+                direction: "center",
+                className: "analysis-label"
+            });
+
+            allLayers.addLayer(layer);
         });
-        if (!layer) {
-            return;
-        }
-
-        const area = Number(row.area).toFixed(1);
-        const perimeter = Number(row.perimeter).toFixed(1);
-        const label = `${row.name}<br>${area} m² · ${perimeter} m`;
-
-        layer.bindTooltip(label, {
-            permanent: true,
-            direction: "center",
-            className: "analysis-label"
-        });
-
-        allLayers.addLayer(layer);
-    });
+    }
 
     // --- 2. distance line --------------------------------------------------
 
@@ -135,13 +162,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Draw each selected feature's own shape (highlighted).
         [distanceData.from, distanceData.to].forEach(feature => {
+            const style = TYPE_STYLE[feature.type];
+
             const shape = drawGeometry(feature.geometry, {
-                color: "#d32f2f",
-                weight: 3,
-                fillColor: "#d32f2f",
-                fillOpacity: 0.15,
+                color: style ? style.color : "#424242",
+                weight: 4,
+                fillColor: style ? style.fill : "#424242",
+                fillOpacity: 0.3,
                 pmIgnore: true
             });
+
             if (shape) {
                 allLayers.addLayer(shape);
             }
@@ -178,17 +208,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // --- 3. relationship features ------------------------------------------
-
-    // One colour per entity type, so the subject and the features related
-    // to it are told apart at a glance.
-    const TYPE_STYLE = {
-        habitat: { color: "#3388ff", fill: "#3388ff" },
-        biome: { color: "#2e7d32", fill: "#2e7d32" },
-        checkpoint: { color: "#f9a825", fill: "#f9a825" },
-        trail: { color: "#6a1b9a", fill: "#6a1b9a" },
-        sighting: { color: "#d32f2f", fill: "#d32f2f" }
-    };
-
     if (Array.isArray(relationshipFeatures) && relationshipFeatures.length > 0) {
         relationshipFeatures.forEach(feature => {
             if (!feature || !feature.geometry) {
@@ -213,9 +232,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            layer.bindTooltip(feature.name || "", {
-                permanent: isSubject,
-                direction: "center",
+            const isPoint = ["checkpoint", "sighting"].includes(feature.type);
+            const label = `${TYPE_LABEL[feature.type] || "Feature"}: ${feature.name || feature.id}`;
+
+            layer.bindTooltip(label, {
+                permanent: true,
+                direction: isPoint ? "top" : "center",
+                offset: isPoint ? [0, -8] : [0, 0],
                 className: "analysis-label"
             });
 

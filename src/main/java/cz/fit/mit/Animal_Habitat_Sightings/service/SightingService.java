@@ -6,7 +6,10 @@ import cz.fit.mit.Animal_Habitat_Sightings.repository.SightingImageRepository;
 import cz.fit.mit.Animal_Habitat_Sightings.repository.SightingRepository;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -96,6 +99,12 @@ public class SightingService {
         }
     }
 
+    public void updateSighting(Sighting sighting) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            sightingRepository.updateSighting(conn, sighting);
+        }
+    }
+
     public void deleteSighting(long sightingId) throws Exception {
         try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
             sightingRepository.deleteSighting(conn, sightingId);
@@ -105,6 +114,38 @@ public class SightingService {
     public Map<String, Object> getSightingImage(long sightingId) throws Exception {
         try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
             return sightingImageRepository.getImage(conn, sightingId);
+        }
+    }
+
+    public List<Map<String, Object>> searchSimilarImages(long sourceSightingId) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return sightingImageRepository.searchSimilarImages(conn, sourceSightingId);
+        }
+    }
+
+    public List<Map<String, Object>> getSightingsWithImages() throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return sightingImageRepository.getSightingsWithImages(conn);
+        }
+    }
+
+    public boolean rotateSightingImage(long sightingId, int degrees) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return sightingImageRepository.rotateImage(
+                    conn, sightingId, degrees);
+        }
+    }
+
+    public boolean updateSightingImage(long sightingId, byte[] imageBytes) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return sightingImageRepository.updateImage(
+                    conn, sightingId, imageBytes);
+        }
+    }
+
+    public boolean removeSightingImage(long sightingId) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return sightingImageRepository.deleteImage(conn, sightingId);
         }
     }
 }

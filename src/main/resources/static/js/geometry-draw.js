@@ -166,9 +166,8 @@
             editMode: true,
             dragMode: true,
             removalMode: true,
-            cutPolygon: false
+            cutPolygon: shape === "polygon"
         });
-
         let currentLayer = null;
 
         function setStatus(message, type) {
@@ -250,6 +249,30 @@
             }
         }
 
+        const polygonSeed = config.initialPolygon;
+
+        if (shape === "polygon"
+            && Array.isArray(polygonSeed)
+            && polygonSeed.length >= 1
+            && polygonSeed.every(ring =>
+                Array.isArray(ring) && ring.length >= 3
+            )){
+
+            const polygon = L.polygon(polygonSeed, {
+                pmIgnore: false
+            }).addTo(map);
+
+            attachSeed(polygon, null);
+
+            try {
+                map.fitBounds(polygon.getBounds(), {
+                    padding: [20, 20]
+                });
+            } catch (ignored) {
+                // Keep default map view.
+            }
+        }
+
         map.on("pm:create", event => {
             // Enforce a single geometry: drop any previous one.
             if (currentLayer) {
@@ -260,6 +283,20 @@
             writeFields(currentLayer);
 
             currentLayer.on("pm:edit", () => writeFields(currentLayer));
+        });
+
+        map.on("pm:cut", event => {
+            // Replaces the original polygon with the cut polygon.
+            currentLayer = event.layer;
+
+            if (!currentLayer) {
+                return;
+            }
+
+            writeFields(currentLayer);
+
+            currentLayer.on("pm:edit", () => writeFields(currentLayer));
+            currentLayer.on("dragend", () => writeFields(currentLayer));
         });
 
         map.on("pm:remove", event => {

@@ -53,6 +53,36 @@
         }
     }
 
+    // Optional initial polygon to seed on edit forms.
+    // Each polygon contains one exterior ring and zero or more interior rings.
+    const rawPolygon = self.getAttribute("data-initial-polygon");
+    if (rawPolygon) {
+        try {
+            const parsed = JSON.parse(rawPolygon);
+
+            const validPolygon =
+                Array.isArray(parsed) &&
+                parsed.length >= 1 &&
+                parsed.every(ring =>
+                    Array.isArray(ring) &&
+                    ring.length >= 3 &&
+                    ring.every(point =>
+                        Array.isArray(point) &&
+                        point.length >= 2
+                    )
+                );
+
+            if (validPolygon) {
+                options.initialPolygon = parsed;
+            }
+        } catch (error) {
+            console.error(
+                "geometry-form-init: invalid polygon JSON.",
+                error
+            );
+        }
+    }
+
     function start() {
         if (typeof window.initGeometryForm !== "function") {
             console.error("geometry-form-init: initGeometryForm not loaded.");

@@ -32,6 +32,45 @@
         </div>
     </div>
 
+    <!-- Database reinitialization -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h5 class="card-title">Database Initialization</h5>
+
+            <p class="text-muted">
+                Restore the database to its initial demonstration data,
+                including the sample animals, habitats, biomes, sightings,
+                checkpoints, trails, and images.
+            </p>
+
+            <div th:if="${successMessage}"
+                 class="alert alert-success"
+                 th:text="${successMessage}">
+            </div>
+
+            <div th:if="${errorMessage}"
+                 class="alert alert-danger"
+                 th:text="${errorMessage}">
+            </div>
+
+            <form th:action="@{/database/reinitialize}" method="post"
+                  onsubmit="return confirm(
+                  'Are you sure? This will permanently delete existing application data and restore the initial sample data.'
+              );">
+
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    Reinitialize Database
+                </button>
+            </form>
+
+            <small class="text-muted d-block mt-2">
+                Warning: Existing application records will be replaced
+                with the initial demonstration dataset.
+            </small>
+        </div>
+    </div>
+
     <p class="text-muted small mt-3">
         The values in the <code>.env</code> file are used as the default when
         the application starts. What you enter here overrides them.

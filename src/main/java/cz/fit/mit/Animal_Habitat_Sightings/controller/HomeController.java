@@ -87,4 +87,9 @@ public class HomeController {
 
         return "index";
     }
+
+    @GetMapping("/help")
+    public String help() {
+        return "help";
+    }
 }

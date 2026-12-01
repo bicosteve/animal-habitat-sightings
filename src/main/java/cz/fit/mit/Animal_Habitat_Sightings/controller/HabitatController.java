@@ -1,5 +1,6 @@
 package cz.fit.mit.Animal_Habitat_Sightings.controller;
 
+import cz.fit.mit.Animal_Habitat_Sightings.PolygonGeometryMapper;
 import cz.fit.mit.Animal_Habitat_Sightings.model.Habitat;
 import cz.fit.mit.Animal_Habitat_Sightings.model.forms.HabitatForm;
 import cz.fit.mit.Animal_Habitat_Sightings.service.AnimalService;
@@ -84,6 +85,10 @@ public class HabitatController {
 
         if (result.hasErrors()) {
             model.addAttribute("animals", animalService.getAllAnimals());
+            model.addAttribute(
+                    "initialPolygonJson",
+                    PolygonGeometryMapper.toLeafletJson(geometry)
+            );
             return "habitat-form";
         }
 
@@ -126,4 +131,96 @@ public class HabitatController {
         details.put("checkpoints", checkpointService.getCheckpointsInHabitat(habitatId));
         return details;
     }
+
+    @GetMapping("/{habitatId}/edit")
+    public String showEditForm(@PathVariable long habitatId, Model model, RedirectAttributes redirectAttributes) throws Exception {
+        Habitat existing = habitatService.getHabitatById(habitatId);
+
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "Habitat not found.");
+            return "redirect:/habitats";
+        }
+
+        HabitatForm form = new HabitatForm();
+        form.setHabitatName(existing.getHabitatName());
+        form.setAnimalId(existing.getAnimalId());
+
+        model.addAttribute("habitat", form);
+        model.addAttribute("habitatId", habitatId);
+        model.addAttribute("animals", animalService.getAllAnimals());
+
+        model.addAttribute(
+                "initialPolygonJson",
+                PolygonGeometryMapper.toLeafletJson(existing.getGeom())
+        );
+
+        return "habitat-form";
+    }
+
+    @PostMapping("/{habitatId}")
+    public String updateHabitat(@PathVariable long habitatId, @Valid @ModelAttribute("habitat") HabitatForm form,
+                                BindingResult result, Model model, RedirectAttributes redirectAttributes) throws Exception {
+        Habitat existing = habitatService.getHabitatById(habitatId);
+
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "Habitat not found.");
+            return "redirect:/habitats";
+        }
+
+        JGeometry geometry = GeometryBinder.parse(
+                form.getSdo_gtype(),
+                form.getSdo_srid(),
+                form.getSdo_elem_info(),
+                form.getSdo_ordinates(),
+                result);
+
+        if (result.hasErrors()) {
+            model.addAttribute("animals", animalService.getAllAnimals());
+            model.addAttribute("habitatId", habitatId);
+            model.addAttribute(
+                    "initialPolygonJson",
+                    PolygonGeometryMapper.toLeafletJson(geometry != null ? geometry : existing.getGeom())
+            );
+            return "habitat-form";
+        }
+
+        Habitat updated = new Habitat(
+                habitatId,
+                form.getHabitatName(),
+                form.getAnimalId(),
+                geometry,
+                existing.getCreatedAt()
+        );
+
+        habitatService.updateHabitat(updated);
+
+        redirectAttributes.addFlashAttribute(
+                "success", "Habitat updated successfully.");
+
+        return "redirect:/habitats/" + habitatId;
+    }
+
+    @PostMapping("/{habitatId}/delete")
+    public String deleteHabitat(
+            @PathVariable long habitatId,
+            RedirectAttributes redirectAttributes) throws Exception {
+
+        Habitat existing = habitatService.getHabitatById(habitatId);
+
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "Habitat not found.");
+            return "redirect:/habitats";
+        }
+
+        habitatService.deleteHabitat(habitatId);
+
+        redirectAttributes.addFlashAttribute(
+                "success", "Habitat deleted successfully.");
+
+        return "redirect:/habitats";
+    }
+
 }

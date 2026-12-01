@@ -33,6 +33,32 @@ public class HabitatRepository {
         }
     }
 
+    public void updateHabitat(Connection connection, Habitat habitat) throws Exception {
+        String sql = """
+            UPDATE habitats
+            SET habitat_name = ?,
+                animal_id = ?,
+                geom = ?
+            WHERE habitat_id = ?
+            """;
+
+        if (habitat.getGeom() == null) {
+            throw new SQLException("Habitat geometry cannot be null.");
+        }
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setString(1, habitat.getHabitatName());
+            stmt.setLong(2, habitat.getAnimalId());
+
+            Struct obj = JGeometry.storeJS(connection, habitat.getGeom());
+            stmt.setObject(3, obj);
+
+            stmt.setLong(4, habitat.getHabitatId());
+
+            stmt.executeUpdate();
+        }
+    }
+
     public List<Habitat> getAllHabitats(Connection connection) throws SQLException {
         List<Habitat> habitats = new ArrayList<>();
 
@@ -61,6 +87,38 @@ public class HabitatRepository {
         }
 
         return habitats;
+    }
+
+    public Habitat getHabitatById(Connection connection, long habitatId)
+            throws SQLException {
+
+        String sql = "SELECT * FROM habitats WHERE habitat_id = ?";
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, habitatId);
+
+            try (ResultSet rset = stmt.executeQuery()) {
+                if (rset.next()) {
+                    Struct obj = (Struct) rset.getObject("geom");
+
+                    JGeometry geometry = obj != null
+                            ? JGeometry.loadJS(obj)
+                            : null;
+
+                    Timestamp timestamp = rset.getTimestamp("created_at");
+
+                    return new Habitat(
+                            rset.getLong("habitat_id"),
+                            rset.getString("habitat_name"),
+                            rset.getLong("animal_id"),
+                            geometry,
+                            timestamp != null ? timestamp.toLocalDateTime() : null
+                    );
+                }
+            }
+        }
+
+        return null;
     }
 
     public void deleteHabitat(Connection connection, long habitatId) throws SQLException {

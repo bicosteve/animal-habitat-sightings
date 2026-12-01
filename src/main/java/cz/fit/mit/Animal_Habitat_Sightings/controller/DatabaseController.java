@@ -2,6 +2,7 @@ package cz.fit.mit.Animal_Habitat_Sightings.controller;
 
 import cz.fit.mit.Animal_Habitat_Sightings.config.DatabaseConfig;
 import cz.fit.mit.Animal_Habitat_Sightings.model.forms.DatabaseForm;
+import cz.fit.mit.Animal_Habitat_Sightings.service.DatabaseInitializationService;
 import cz.fit.mit.Animal_Habitat_Sightings.service.DatabaseService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -28,9 +29,11 @@ public class DatabaseController {
     private static final String FORM = "databaseForm";
 
     private final DatabaseService databaseService;
+    private final DatabaseInitializationService initializationService;
 
-    public DatabaseController(DatabaseService databaseService) {
+    public DatabaseController(DatabaseService databaseService, DatabaseInitializationService initializationService) {
         this.databaseService = databaseService;
+        this.initializationService = initializationService;
     }
 
     @GetMapping
@@ -87,5 +90,22 @@ public class DatabaseController {
         // from now on.
         DatabaseConfig.update(form.getJdbcUrl(), form.getUsername(), form.getPassword());
         return "redirect:/";
+    }
+
+    @PostMapping("/reinitialize")
+    public String reinitialize(Model model) {
+
+        try {
+            initializationService.resetDatabase();
+            model.addAttribute("successMessage",
+                    "Database successfully restored to its initial data.");
+
+        } catch (Exception e) {
+            model.addAttribute("errorMessage",
+                    "Database reinitialization failed: " + e.getMessage());
+        }
+
+        model.addAttribute(FORM, databaseService.currentForm());
+        return "database";
     }
 }

@@ -116,6 +116,11 @@
                                th:href="@{'/sightings/' + ${sighting.sightingId}}">
                                 View
                             </a>
+
+                            <a class="btn btn-sm btn-outline-secondary js-no-row-nav"
+                               th:href="@{'/sightings/' + ${sighting.sightingId} + '/edit'}">
+                                Edit
+                            </a>
                         </td>
                     </tr>
 

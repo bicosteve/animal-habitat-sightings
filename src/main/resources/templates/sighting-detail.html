@@ -44,17 +44,25 @@
 
 <main class="container mt-4">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 th:text="'Sighting — ' + ${sighting.animalName}">Sighting detail</h2>
-            <p class="text-muted mb-0">
-                View this observation, rotate its photo, or delete it.
-            </p>
-        </div>
-
-        <a th:href="@{/sightings}" class="btn btn-outline-secondary">
-            &larr; Back to sightings
+    <div class="d-flex gap-2">
+        <a th:href="@{'/sightings/' + ${sighting.sightingId} + '/edit'}"
+           class="btn btn-primary">
+            Edit Sighting
         </a>
+
+        <a th:href="@{/sightings}"
+           class="btn btn-outline-secondary">
+            Back to sightings
+        </a>
+    </div>
+    <div th:if="${success}"
+         class="alert alert-success mt-3"
+         th:text="${success}">
+    </div>
+
+    <div th:if="${warning}"
+         class="alert alert-warning mt-3"
+         th:text="${warning}">
     </div>
 
     <div class="row g-4">
@@ -62,10 +70,12 @@
         <!-- Image column -->
         <div class="col-lg-7">
             <div class="card shadow-sm h-100">
+
                 <div class="card-header">
                     <strong>Photo</strong>
                 </div>
 
+                <!-- Image display -->
                 <div class="card-body text-center">
                     <div th:if="${sighting.hasImage}" class="image-stage">
                         <img id="sightingImg"
@@ -79,13 +89,52 @@
                     </p>
                 </div>
 
-                <div class="card-footer text-center" th:if="${sighting.hasImage}">
-                    <button type="button" class="btn btn-outline-secondary" id="rotateLeftBtn">
-                        &#8634; Rotate left
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary" id="rotateRightBtn">
-                        Rotate right &#8635;
-                    </button>
+                <!-- Image controls -->
+                <div class="card-footer" th:if="${sighting.hasImage}">
+                    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
+
+                        <!-- Rotation -->
+                        <form th:action="@{/sightings/{id}/rotate(id=${sighting.sightingId})}"
+                              method="post"
+                              id="rotationForm"
+                              class="d-flex gap-2 flex-wrap">
+
+                            <input type="hidden"
+                                   name="degrees"
+                                   id="rotationDegrees"
+                                   value="0">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="rotateLeftBtn">
+                                &#8634; Rotate left
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="rotateRightBtn">
+                                Rotate right &#8635;
+                            </button>
+
+                            <button type="submit"
+                                    class="btn btn-success"
+                                    id="saveRotationBtn"
+                                    disabled>
+                                Save rotation
+                            </button>
+                        </form>
+
+                        <!-- Remove photo -->
+                        <form th:action="@{/sightings/{id}/image/delete(id=${sighting.sightingId})}"
+                              method="post"
+                              onsubmit="return confirm('Are you sure you want to remove this photo? The sighting itself will remain.');">
+
+                            <button type="submit" class="btn btn-outline-danger">
+                                Remove photo
+                            </button>
+                        </form>
+
+                    </div>
                 </div>
             </div>
         </div>
@@ -188,49 +237,66 @@
 <script>
     (function () {
         const img = document.getElementById('sightingImg');
+
         if (!img) {
             return;
         }
 
         const stage = img.parentElement;
+        const rotationInput = document.getElementById('rotationDegrees');
+        const saveButton = document.getElementById('saveRotationBtn');
+
         let rotation = 0;
 
-        // Rotate, then scale so the rotated image still fits inside the stage.
-        // At 90 deg / 270 deg the image's width and height swap visually, so we
-        // compare the swapped extent against the stage and shrink if needed.
         function applyTransform() {
             rotation = ((rotation % 360) + 360) % 360;
+
             img.setAttribute('data-rotation', String(rotation));
 
-            // The image is already CSS-constrained to the stage (max 100% each
-            // way) at 0 deg, so its rendered size is the starting point.
             const imgW = img.clientWidth;
             const imgH = img.clientHeight;
+
             const stageW = stage.clientWidth;
             const stageH = stage.clientHeight;
 
             let scale = 1;
 
             if (rotation === 90 || rotation === 270) {
-                // After rotation the footprint is imgH wide by imgW tall.
                 scale = Math.min(stageW / imgH, stageH / imgW, 1);
             }
 
             img.style.transform =
                 'rotate(' + rotation + 'deg) scale(' + scale + ')';
+
+            rotationInput.value = String(rotation);
+            saveButton.disabled = rotation === 0;
         }
 
-        document.getElementById('rotateLeftBtn').addEventListener('click', function () {
-            rotation -= 90;
-            applyTransform();
-        });
+        document.getElementById('rotateLeftBtn')
+            .addEventListener('click', function () {
+                rotation -= 90;
+                applyTransform();
+            });
 
-        document.getElementById('rotateRightBtn').addEventListener('click', function () {
-            rotation += 90;
-            applyTransform();
-        });
+        document.getElementById('rotateRightBtn')
+            .addEventListener('click', function () {
+                rotation += 90;
+                applyTransform();
+            });
 
-        // Recompute the fit if the viewport (and thus the stage) resizes.
+        document.getElementById('rotationForm')
+            .addEventListener('submit', function () {
+                saveButton.disabled = true;
+                saveButton.textContent = 'Saving...';
+            });
+
+        // Ensure the initial dimensions are available before calculating fit.
+        if (img.complete) {
+            applyTransform();
+        } else {
+            img.addEventListener('load', applyTransform);
+        }
+
         window.addEventListener('resize', applyTransform);
     })();
 </script>

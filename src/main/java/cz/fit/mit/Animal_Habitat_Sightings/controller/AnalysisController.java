@@ -1,11 +1,6 @@
 package cz.fit.mit.Animal_Habitat_Sightings.controller;
 
-import cz.fit.mit.Animal_Habitat_Sightings.model.analysis.RelationshipResult;
-import cz.fit.mit.Animal_Habitat_Sightings.service.AnalysisService;
-import cz.fit.mit.Animal_Habitat_Sightings.service.BiomeService;
-import cz.fit.mit.Animal_Habitat_Sightings.service.CheckpointService;
-import cz.fit.mit.Animal_Habitat_Sightings.service.HabitatService;
-import cz.fit.mit.Animal_Habitat_Sightings.service.WildlifeTrailService;
+import cz.fit.mit.Animal_Habitat_Sightings.service.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,12 +8,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
 import java.util.Map;
 
 @Controller
 @RequestMapping("/analysis")
 public class AnalysisController {
-
+    private final SightingService sightingService;
     private final AnalysisService analysisService;
     private final HabitatService habitatService;
     private final BiomeService biomeService;
@@ -29,12 +25,14 @@ public class AnalysisController {
                              HabitatService habitatService,
                              BiomeService biomeService,
                              CheckpointService checkpointService,
-                             WildlifeTrailService trailService) {
+                             WildlifeTrailService trailService,
+                             SightingService sightingService) {
         this.analysisService = analysisService;
         this.habitatService = habitatService;
         this.biomeService = biomeService;
         this.checkpointService = checkpointService;
         this.trailService = trailService;
+        this.sightingService = sightingService;
     }
 
     @GetMapping
@@ -82,33 +80,6 @@ public class AnalysisController {
         return "analysis";
     }
 
-    @PostMapping("/relationships")
-    public String analyzeRelationships(@RequestParam String subjectType,
-                                       @RequestParam long subjectId,
-                                       @RequestParam(defaultValue = "100") double trailDistance,
-                                       Model model) throws Exception {
-
-        try {
-            RelationshipResult result =
-                    analysisService.getRelationships(subjectType, subjectId, trailDistance);
-
-            model.addAttribute("relationships", result);
-            // Plain map list for the JavaScript map (the record itself is
-            // rendered server-side by the template).
-            model.addAttribute("relationshipFeatures", result.mapFeatures());
-            // Echo the selection back so the form keeps what the user chose.
-            model.addAttribute("subjectType", subjectType);
-            model.addAttribute("subjectId", subjectId);
-            model.addAttribute("trailDistance", trailDistance);
-        } catch (IllegalArgumentException e) {
-            model.addAttribute("relationshipError",
-                    "That feature could not be analysed.");
-        }
-
-        populateModel(model);
-        return "analysis";
-    }
-
     /** Adds the data every render of the page needs. */
     private void populateModel(Model model) throws Exception {
         model.addAttribute("areaRows", analysisService.getAreaAndPerimeter());
@@ -116,5 +87,53 @@ public class AnalysisController {
         model.addAttribute("biomes", biomeService.getAllBiomes());
         model.addAttribute("checkpoints", checkpointService.getAllCheckpoints());
         model.addAttribute("trails", trailService.getAllTrails());
+        model.addAttribute("imageSightings", sightingService.getSightingsWithImages());
+        model.addAttribute("allSpatialFeatures", analysisService.getAllSpatialFeatures());
+    }
+
+    @PostMapping("/images")
+    public String searchSimilarImages(@RequestParam long sourceSightingId, Model model) throws Exception {
+        List<Map<String, Object>> results =
+                sightingService.searchSimilarImages(sourceSightingId);
+
+        model.addAttribute("imageSearchResults", results);
+        model.addAttribute("sourceSightingId", sourceSightingId);
+
+        populateModel(model);
+        return "analysis";
+    }
+
+    @PostMapping("/biome-distances")
+    public String calculateBiomeDistances(@RequestParam("biomeId") long biomeId, Model model) throws Exception {
+        List<Map<String, Object>> distances = biomeService.getDistancesToHabitats(biomeId);
+
+        model.addAttribute("biomeDistances", distances);
+        model.addAttribute("selectedBiomeId", biomeId);
+
+        populateModel(model);
+
+        return "analysis";
+    }
+
+    @PostMapping("/nearby-sightings")
+    public String findNearbySightings(@RequestParam("trailId") long trailId, @RequestParam(name = "distance", defaultValue = "100") double distance,
+                                      Model model) throws Exception {
+        if (distance <= 0) {
+            model.addAttribute(
+                    "nearbySightingsError",
+                    "The search distance must be greater than zero.");
+        } else {
+            List<Map<String, Object>> sightings =
+                    trailService.getSightingsNearTrail(trailId, distance);
+
+            model.addAttribute("nearbySightings", sightings);
+        }
+
+        model.addAttribute("selectedTrailId", trailId);
+        model.addAttribute("trailDistance", distance);
+
+        populateModel(model);
+
+        return "analysis";
     }
 }

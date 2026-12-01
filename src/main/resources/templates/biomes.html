@@ -69,8 +69,17 @@
                         <td th:text="${biome.biomeId}">1</td>
                         <td><a th:href="@{/biomes/{id}(id=${biome.biomeId})}" th:text="${biome.biomeName}">Biome name</a></td>
                         <td th:text="${biome.description}">Description</td>
-                        <td><span class="text-muted">&mdash;</span></td>
-                    </tr>
+                        <td>
+                            <a th:href="@{/biomes/{id}(id=${biome.biomeId})}"
+                               class="btn btn-sm btn-outline-primary">
+                                View
+                            </a>
+
+                            <a th:href="@{/biomes/{id}/edit(id=${biome.biomeId})}"
+                               class="btn btn-sm btn-outline-secondary">
+                                Edit
+                            </a>
+                        </td>                    </tr>
                     <tr th:if="${#lists.isEmpty(biomes)}">
                         <td colspan="4" class="text-center text-muted">
                             No biomes loaded yet.

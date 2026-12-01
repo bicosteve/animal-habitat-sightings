@@ -69,7 +69,17 @@
                             <td th:text="${habitat.habitatId}">1</td>
                             <td><a th:href="@{/habitats/{id}(id=${habitat.habitatId})}" th:text="${habitat.habitatName}">Habitat name</a></td>
                             <td th:text="${habitat.animalId}">0</td>
-                            <td><span class="text-muted">&mdash;</span></td>
+                            <td>
+                                <a th:href="@{/habitats/{id}(id=${habitat.habitatId})}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
+
+                                <a th:href="@{/habitats/{id}/edit(id=${habitat.habitatId})}"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    Edit
+                                </a>
+                            </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(habitats)}">
                             <td colspan="4" class="text-center text-muted">
