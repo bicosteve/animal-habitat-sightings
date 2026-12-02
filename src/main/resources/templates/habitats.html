@@ -19,6 +19,20 @@
 <div th:replace="~{fragments/navbar :: navbar('habitats')}"></div>
 
 <main class="container mt-4">
+    <div class="alert alert-success alert-dismissible fade show"
+         role="alert"
+         th:if="${success}">
+        <span th:text="${success}">Done</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="alert alert-warning alert-dismissible fade show"
+         role="alert"
+         th:if="${warning}">
+        <span th:text="${warning}">Warning</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -53,9 +67,19 @@
                     <tbody>
                         <tr th:each="habitat : ${habitats}">
                             <td th:text="${habitat.habitatId}">1</td>
-                            <td th:text="${habitat.habitatName}">Habitat name</td>
+                            <td><a th:href="@{/habitats/{id}(id=${habitat.habitatId})}" th:text="${habitat.habitatName}">Habitat name</a></td>
                             <td th:text="${habitat.animalId}">0</td>
-                            <td><span class="text-muted">&mdash;</span></td>
+                            <td>
+                                <a th:href="@{/habitats/{id}(id=${habitat.habitatId})}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
+
+                                <a th:href="@{/habitats/{id}/edit(id=${habitat.habitatId})}"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    Edit
+                                </a>
+                            </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(habitats)}">
                             <td colspan="4" class="text-center text-muted">

@@ -94,8 +94,100 @@ public class SightingController {
                     "Sighting saved, but the image could not be fully processed.");
         }
 
-        return "redirect:/sightings";
+        return "redirect:/";
     }
+
+    @GetMapping("/{sightingId}/edit")
+    public String showEditForm(
+            @PathVariable long sightingId,
+            Model model,
+            RedirectAttributes redirectAttributes) throws Exception {
+
+        Map<String, Object> details =
+                sightingService.getSightingDetails(sightingId);
+
+        if (details == null) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "Sighting not found.");
+            return "redirect:/sightings";
+        }
+
+        SightingForm form = new SightingForm();
+        form.setAnimalId(((Number) details.get("animalId")).longValue());
+        form.setSightedAt((LocalDateTime) details.get("sightedAt"));
+        form.setNotes((String) details.get("notes"));
+
+        model.addAttribute("sighting", form);
+        model.addAttribute("sightingId", sightingId);
+        model.addAttribute("animals", animalService.getAllAnimals());
+        model.addAttribute("initialLat", details.get("latitude"));
+        model.addAttribute("initialLng", details.get("longitude"));
+
+        return "sighting-form";
+    }
+
+    @PostMapping("/{sightingId}")
+    public String updateSighting(@PathVariable long sightingId, @Valid @ModelAttribute("sighting") SightingForm form,
+                                 @RequestParam(value = "image", required = false) MultipartFile image,
+                                 BindingResult result, Model model, RedirectAttributes redirectAttributes) throws Exception {
+        Map<String, Object> existing = sightingService.getSightingDetails(sightingId);
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "Sighting not found.");
+            return "redirect:/sightings";
+        }
+
+        JGeometry geometry = GeometryBinder.parse(
+                form.getSdo_gtype(),
+                form.getSdo_srid(),
+                form.getSdo_elem_info(),
+                form.getSdo_ordinates(),
+                result);
+
+        if (image != null && !image.isEmpty() && !isSupportedImage(image)) {
+            result.reject("image.unsupported",
+                    "Only PNG or JPEG images are allowed.");
+        }
+
+        if (result.hasErrors()) {
+            model.addAttribute("animals", animalService.getAllAnimals());
+            model.addAttribute("sightingId", sightingId);
+            model.addAttribute("initialLat", existing.get("latitude"));
+            model.addAttribute("initialLng", existing.get("longitude"));
+
+            return "sighting-form";
+        }
+        Sighting updated = new Sighting(
+                sightingId,
+                form.getAnimalId(),
+                form.getSightedAt(),
+                form.getNotes(),
+                geometry
+        );
+
+        sightingService.updateSighting(updated);
+
+        if (image != null && !image.isEmpty()) {
+            boolean imageProcessed = sightingService.updateSightingImage(sightingId, image.getBytes());
+
+            if (imageProcessed) {
+                redirectAttributes.addFlashAttribute(
+                        "success", "Sighting and photo updated successfully.");
+            } else {
+                redirectAttributes.addFlashAttribute(
+                        "warning",
+                        "Sighting updated and photo saved, but image-search "
+                                + "descriptors could not be regenerated.");
+            }
+
+        } else {
+            redirectAttributes.addFlashAttribute(
+                    "success", "Sighting updated successfully.");
+        }
+
+        return "redirect:/sightings/" + sightingId;
+    }
+
 
     /**
      * Accepts only PNG and JPEG uploads, checking both the content type and the
@@ -152,7 +244,7 @@ public class SightingController {
         sightingService.deleteSighting(sightingId);
         redirectAttributes.addFlashAttribute("success",
                 "Sighting deleted, along with its photo.");
-        return "redirect:/sightings";
+        return "redirect:/";
     }
 
     /**
@@ -180,5 +272,44 @@ public class SightingController {
         return ResponseEntity.ok()
                 .contentType(mediaType)
                 .body(data);
+    }
+
+    @PostMapping("/{sightingId}/rotate")
+    public String rotateSightingImage(@PathVariable long sightingId, @RequestParam int degrees, RedirectAttributes redirectAttributes) throws Exception {
+        if (degrees != 90 && degrees != 180 && degrees != 270) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "Invalid rotation angle.");
+            return "redirect:/sightings/" + sightingId;
+        }
+
+        boolean descriptorsUpdated =
+                sightingService.rotateSightingImage(sightingId, degrees);
+
+        if (descriptorsUpdated) {
+            redirectAttributes.addFlashAttribute(
+                    "success", "Image rotated and saved successfully.");
+        } else {
+            redirectAttributes.addFlashAttribute(
+                    "warning",
+                    "Image was rotated and saved, but image-search descriptors "
+                            + "could not be regenerated.");
+        }
+
+        return "redirect:/sightings/" + sightingId;
+    }
+
+    @PostMapping("/{sightingId}/image/delete")
+    public String deleteSightingImage(@PathVariable long sightingId, RedirectAttributes redirectAttributes) throws Exception {
+        boolean removed = sightingService.removeSightingImage(sightingId);
+
+        if (removed) {
+            redirectAttributes.addFlashAttribute(
+                    "success", "Photo removed successfully.");
+        } else {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "No photo is attached to this sighting.");
+        }
+
+        return "redirect:/sightings/" + sightingId;
     }
 }

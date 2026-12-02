@@ -26,7 +26,9 @@
 
 <main class="container mt-4">
 
-    <h2>Add Sighting</h2>
+    <h2 th:text="${sightingId != null ? 'Edit Sighting' : 'Add Sighting'}">
+        Add Sighting
+    </h2>
     <p class="text-muted">
         Record an animal observation, then mark where it was seen on the map.
     </p>
@@ -34,7 +36,7 @@
     <div class="card shadow-sm">
         <div class="card-body">
 
-            <form th:action="@{/sightings}"
+            <form th:action="@{${sightingId == null ? '/sightings' : '/sightings/' + sightingId}}"
                   th:object="${sighting}"
                   method="post"
                   enctype="multipart/form-data"
@@ -100,9 +102,18 @@
                            name="image"
                            accept=".png,.jpg,.jpeg,image/png,image/jpeg">
 
-                    <div class="form-text">
-                        PNG or JPEG only, up to 5&nbsp;MB.
+                    <div class="form-text" th:if="${sightingId == null}">
+                        PNG or JPEG only, up to 5 MB.
                     </div>
+
+                    <div class="form-text" th:if="${sightingId != null}">
+                        Leave empty to keep the current photo.
+                        Selecting a new image will replace the existing photo.
+                    </div>
+                </div>
+
+                <div class="alert alert-info" th:if="${sightingId != null}">
+                    Existing photo will be preserved when editing this sighting.
                 </div>
 
                 <div class="mb-3">
@@ -126,7 +137,8 @@
                 </div>
 
                 <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-success">
+                    <button type="submit" class="btn btn-success"
+                            th:text="${sightingId != null ? 'Save Changes' : 'Save Sighting'}">
                         Save Sighting
                     </button>
 
@@ -148,6 +160,9 @@
 <script th:src="@{/js/geometry-draw.js}"></script>
 <script th:src="@{/js/geometry-form-init.js}"
         data-map-id="map"
-        data-shape="point"></script>
+        data-shape="point"
+        th:attr="data-initial-lat=${initialLat},
+                 data-initial-lng=${initialLng}">
+</script>
 </body>
 </html>

@@ -9,9 +9,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 @Repository
@@ -38,10 +39,13 @@ public class SightingImageRepository {
      *         populated; {@code false} if the photo was stored but the
      *         descriptors could not be (the photo still displays normally).
      */
-    public boolean insertImage(
-            Connection connection, long sightingId, byte[] imageData)
-            throws Exception {
+    public boolean insertImage(Connection connection, long sightingId, byte[] imageData) throws Exception {
+        storeOrdImage(connection, sightingId, imageData);
+        return populateStillImageFeatures(connection, sightingId);
+    }
 
+    // Updates images
+    public boolean updateImage(Connection connection, long sightingId, byte[] imageData) throws Exception {
         storeOrdImage(connection, sightingId, imageData);
         return populateStillImageFeatures(connection, sightingId);
     }
@@ -57,22 +61,38 @@ public class SightingImageRepository {
      * raising an error. We therefore switch auto-commit off for the duration
      * and commit once at the end.
      */
-    private void storeOrdImage(
-            Connection connection, long sightingId, byte[] imageData)
-            throws Exception {
-
+    private void storeOrdImage(Connection connection, long sightingId, byte[] imageData) throws Exception {
         boolean previousAutoCommit = connection.getAutoCommit();
         connection.setAutoCommit(false);
 
         try {
-            String insertSql = """
+            String checkSql = """
+                SELECT 1
+                FROM sighting_images
+                WHERE sighting_id = ?
+                FOR UPDATE
+                """;
+
+            boolean imageExists;
+
+            try (PreparedStatement stmt = connection.prepareStatement(checkSql)) {
+                stmt.setLong(1, sightingId);
+
+                try (ResultSet rs = stmt.executeQuery()) {
+                    imageExists = rs.next();
+                }
+            }
+
+            if (!imageExists) {
+                String insertSql = """
                     INSERT INTO sighting_images (sighting_id, image)
                     VALUES (?, ORDSYS.ORDImage.init())
                     """;
 
-            try (PreparedStatement stmt = connection.prepareStatement(insertSql)) {
-                stmt.setLong(1, sightingId);
-                stmt.executeUpdate();
+                try (PreparedStatement stmt = connection.prepareStatement(insertSql)) {
+                    stmt.setLong(1, sightingId);
+                    stmt.executeUpdate();
+                }
             }
 
             String selectSql = """
@@ -127,6 +147,117 @@ public class SightingImageRepository {
         }
     }
 
+    // Rotates the stored Image and regenerates its SI data
+    public boolean rotateImage(Connection connection, long sightingId, int degrees) throws Exception {
+        if (degrees != 90 && degrees != 180 && degrees != 270) {
+            throw new IllegalArgumentException("Invalid rotation angle.");
+        }
+
+        boolean previousAutoCommit = connection.getAutoCommit();
+        connection.setAutoCommit(false);
+
+        try {
+            String selectSql = """
+                SELECT image
+                FROM sighting_images
+                WHERE sighting_id = ?
+                FOR UPDATE
+                """;
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(selectSql)) {
+
+                statement.setLong(1, sightingId);
+
+                try (ResultSet resultSet = statement.executeQuery()) {
+
+                    if (!resultSet.next()) {
+                        throw new SQLException("No image found for this sighting.");
+                    }
+
+                    OracleResultSet oracleResultSet =
+                            (OracleResultSet) resultSet;
+
+                    OrdImage image = (OrdImage) oracleResultSet.getORAData(
+                            1, OrdImage.getORADataFactory());
+
+                    if (image == null || image.getContentLength() <= 0) {
+                        throw new SQLException("The stored image is empty.");
+                    }
+
+                    // Positive angles rotate clockwise.
+                    image.process("rotate=\"" + degrees + ".0\"");
+
+                    String updateSql = """
+                        UPDATE sighting_images
+                        SET image = ?,
+                            image_si = NULL,
+                            image_ac = NULL,
+                            image_ch = NULL,
+                            image_pc = NULL,
+                            image_tx = NULL
+                        WHERE sighting_id = ?
+                        """;
+
+                    try (PreparedStatement updateStatement =
+                                 connection.prepareStatement(updateSql)) {
+
+                        OraclePreparedStatement oracleStatement =
+                                (OraclePreparedStatement) updateStatement;
+
+                        oracleStatement.setORAData(1, image);
+                        oracleStatement.setLong(2, sightingId);
+                        oracleStatement.executeUpdate();
+                    }
+                }
+            }
+
+            connection.commit();
+
+        } catch (Exception e) {
+            connection.rollback();
+            throw e;
+
+        } finally {
+            connection.setAutoCommit(previousAutoCommit);
+        }
+
+        // Regenerates SI data
+        return populateStillImageFeatures(connection, sightingId);
+    }
+
+    public List<Map<String, Object>> getSightingsWithImages(Connection connection)
+            throws SQLException {
+
+        List<Map<String, Object>> results = new ArrayList<>();
+
+        String sql = """
+            SELECT si.sighting_id, a.animal_name
+            FROM sighting_images si
+            JOIN sightings s ON s.sighting_id = si.sighting_id
+            JOIN animals a ON a.animal_id = s.animal_id
+            WHERE si.image_si IS NOT NULL
+              AND si.image_ac IS NOT NULL
+              AND si.image_ch IS NOT NULL
+              AND si.image_pc IS NOT NULL
+              AND si.image_tx IS NOT NULL
+            ORDER BY si.sighting_id DESC
+            """;
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                Map<String, Object> sighting = new HashMap<>();
+                sighting.put("sightingId", rs.getLong("sighting_id"));
+                sighting.put("animalName", rs.getString("animal_name"));
+                results.add(sighting);
+            }
+        }
+
+        return results;
+    }
+
     /**
      * Populates the SQL/MM Still Image columns from the already-stored
      * ORDImage, in its own transaction.
@@ -141,71 +272,89 @@ public class SightingImageRepository {
      *         columns are left NULL and the photo is unaffected).
      */
     private boolean populateStillImageFeatures(Connection connection, long sightingId) {
-        boolean previousAutoCommit;
+        boolean previousAutoCommit = true;
+
         try {
             previousAutoCommit = connection.getAutoCommit();
-        } catch (SQLException ex) {
-            LOGGER.log(Level.WARNING,
-                    "Could not read auto-commit state while building image features "
-                            + "for sighting " + sightingId + "; skipping features.", ex);
-            return false;
-        }
-
-        try {
             connection.setAutoCommit(false);
 
-            // Step 1: build the SI_StillImage from the stored image's BLOB
-            // content. ORDImage.getContent() is a member function, so it is
-            // called on the column via a table alias (member-call form in DML).
+            // 1. Create SI_StillImage
             String stillImageSql = """
-                    UPDATE sighting_images si
-                    SET si.image_si = SI_StillImage(si.image.getContent())
-                    WHERE si.sighting_id = ?
-                    """;
+            UPDATE sighting_images si
+            SET si.image_si = SI_StillImage(si.image.getContent())
+            WHERE si.sighting_id = ?
+            """;
 
-            try (PreparedStatement stmt = connection.prepareStatement(stillImageSql)) {
-                stmt.setLong(1, sightingId);
-                stmt.executeUpdate();
+            try (PreparedStatement statement =
+                         connection.prepareStatement(stillImageSql)) {
+
+                statement.setLong(1, sightingId);
+                statement.executeUpdate();
             }
 
-            // Step 2: derive the four feature descriptors from image_si.
-            String featuresSql = """
-                    UPDATE sighting_images
-                    SET image_ac = SI_AverageColor(image_si),
-                        image_ch = SI_ColorHistogram(image_si),
-                        image_pc = SI_PositionalColor(image_si),
-                        image_tx = SI_Texture(image_si)
-                    WHERE sighting_id = ?
-                      AND image_si IS NOT NULL
-                    """;
+            // 2. Initialize and cache image features
+            String initializeFeaturesSql = """
+            DECLARE
+                v_image SI_StillImage;
+            BEGIN
+                SELECT image_si
+                INTO v_image
+                FROM sighting_images
+                WHERE sighting_id = ?
+                FOR UPDATE;
 
-            try (PreparedStatement stmt = connection.prepareStatement(featuresSql)) {
-                stmt.setLong(1, sightingId);
-                stmt.executeUpdate();
+                v_image.SI_InitFeatures();
+
+                UPDATE sighting_images
+                SET image_si = v_image
+                WHERE sighting_id = ?;
+            END;
+            """;
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(initializeFeaturesSql)) {
+
+                statement.setLong(1, sightingId);
+                statement.setLong(2, sightingId);
+                statement.execute();
+            }
+
+            // 3. Generate feature descriptors
+            String featuresSql = """
+            UPDATE sighting_images si
+            SET
+                si.image_ac = SI_AverageColor(si.image_si),
+                si.image_ch = SI_ColorHistogram(si.image_si),
+                si.image_pc = SI_PositionalColor(si.image_si),
+                si.image_tx = SI_Texture(si.image_si)
+            WHERE si.sighting_id = ?
+            """;
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(featuresSql)) {
+
+                statement.setLong(1, sightingId);
+                statement.executeUpdate();
             }
 
             connection.commit();
             return true;
-        } catch (Exception ex) {
-            LOGGER.log(Level.WARNING,
-                    "Sighting " + sightingId + " image was stored, but its SQL/MM "
-                            + "Still Image feature descriptors could not be built; "
-                            + "those columns remain NULL.", ex);
+
+        } catch (Exception e) {
             try {
                 connection.rollback();
-            } catch (SQLException rollbackEx) {
-                LOGGER.log(Level.WARNING,
-                        "Rollback of image-feature population failed for sighting "
-                                + sightingId + ".", rollbackEx);
+            } catch (SQLException rollbackException) {
+                rollbackException.printStackTrace();
             }
+
+            e.printStackTrace();
             return false;
+
         } finally {
             try {
                 connection.setAutoCommit(previousAutoCommit);
-            } catch (SQLException ex) {
-                LOGGER.log(Level.WARNING,
-                        "Could not restore auto-commit after image-feature population "
-                                + "for sighting " + sightingId + ".", ex);
+            } catch (SQLException e) {
+                e.printStackTrace();
             }
         }
     }
@@ -242,5 +391,68 @@ public class SightingImageRepository {
             }
         }
         return null;
+    }
+
+    public List<Map<String, Object>> searchSimilarImages(Connection connection, long sourceSightingId) throws SQLException {
+        List<Map<String, Object>> results = new ArrayList<>();
+
+        String sql = """
+                SELECT
+                    target.sighting_id,
+                    a.animal_name,
+                    SI_ScoreByFtrList(
+                        SI_MkFtrList(
+                            source.image_ac, 0.25,
+                            source.image_ch, 0.25,
+                            source.image_pc, 0.25,
+                            source.image_tx, 0.25
+                        ),
+                        target.image_si
+                    ) AS match_score
+                FROM sighting_images source
+                JOIN sighting_images target
+                    ON target.image_si IS NOT NULL
+                JOIN sightings s
+                    ON s.sighting_id = target.sighting_id
+                JOIN animals a
+                    ON a.animal_id = s.animal_id
+                WHERE source.sighting_id = ?
+                  AND source.image_ac IS NOT NULL
+                  AND source.image_ch IS NOT NULL
+                  AND source.image_pc IS NOT NULL
+                  AND source.image_tx IS NOT NULL
+                  AND target.sighting_id <> source.sighting_id
+                ORDER BY match_score ASC
+                """;
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, sourceSightingId);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> match = new HashMap<>();
+                    match.put("sightingId", rs.getLong("sighting_id"));
+                    match.put("matchScore", rs.getDouble("match_score"));
+                    match.put("animalName", rs.getString("animal_name"));
+
+                    results.add(match);
+                }
+            }
+        }
+
+        return results;
+    }
+
+    // Deletes the image and its SQL/MM descriptors without deleting the sighting.
+    public boolean deleteImage(Connection connection, long sightingId) throws SQLException {
+        String sql = """
+            DELETE FROM sighting_images
+            WHERE sighting_id = ?
+            """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, sightingId);
+            return statement.executeUpdate() > 0;
+        }
     }
 }

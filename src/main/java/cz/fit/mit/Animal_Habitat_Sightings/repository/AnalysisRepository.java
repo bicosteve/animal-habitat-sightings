@@ -28,23 +28,21 @@ public class AnalysisRepository {
      * ({@link JGeometry} polygon) and {@code centroid} ({@link JGeometry}
      * point), ordered by type then name.
      */
-    public List<Map<String, Object>> getAreaAndPerimeter(Connection connection) throws SQLException {
+    public List<Map<String, Object>> getAreaAndPerimeter(Connection connection)
+            throws SQLException {
+
         String sql = """
-                SELECT 'Habitat' AS type, habitat_name AS name,
-                       SDO_GEOM.SDO_AREA(geom, ?, 'unit=SQ_M')   AS area,
-                       SDO_GEOM.SDO_LENGTH(geom, ?, 'unit=M')    AS perimeter,
-                       geom,
-                       SDO_GEOM.SDO_CENTROID(geom, ?)            AS centroid
-                FROM habitats
-                UNION ALL
-                SELECT 'Biome' AS type, biome_name AS name,
-                       SDO_GEOM.SDO_AREA(geom, ?, 'unit=SQ_M')   AS area,
-                       SDO_GEOM.SDO_LENGTH(geom, ?, 'unit=M')    AS perimeter,
-                       geom,
-                       SDO_GEOM.SDO_CENTROID(geom, ?)            AS centroid
-                FROM biomes
-                ORDER BY type, name
-                """;
+            SELECT 'Habitat' AS type, habitat_name AS name,
+                   SDO_GEOM.SDO_AREA(geom, ?, 'unit=SQ_M') AS area,
+                   SDO_GEOM.SDO_LENGTH(geom, ?, 'unit=M') AS perimeter
+            FROM habitats
+            UNION ALL
+            SELECT 'Biome' AS type, biome_name AS name,
+                   SDO_GEOM.SDO_AREA(geom, ?, 'unit=SQ_M') AS area,
+                   SDO_GEOM.SDO_LENGTH(geom, ?, 'unit=M') AS perimeter
+            FROM biomes
+            ORDER BY type, name
+            """;
 
         List<Map<String, Object>> rows = new ArrayList<>();
 
@@ -53,8 +51,6 @@ public class AnalysisRepository {
             stmt.setDouble(2, TOLERANCE);
             stmt.setDouble(3, TOLERANCE);
             stmt.setDouble(4, TOLERANCE);
-            stmt.setDouble(5, TOLERANCE);
-            stmt.setDouble(6, TOLERANCE);
 
             try (ResultSet rset = stmt.executeQuery()) {
                 while (rset.next()) {
@@ -63,13 +59,6 @@ public class AnalysisRepository {
                     row.put("name", rset.getString("name"));
                     row.put("area", rset.getDouble("area"));
                     row.put("perimeter", rset.getDouble("perimeter"));
-
-                    Struct geomObj = (Struct) rset.getObject("geom");
-                    row.put("geometry", geomObj != null ? JGeometry.loadJS(geomObj) : null);
-
-                    Struct centroidObj = (Struct) rset.getObject("centroid");
-                    row.put("centroid", centroidObj != null ? JGeometry.loadJS(centroidObj) : null);
-
                     rows.add(row);
                 }
             }
@@ -145,5 +134,53 @@ public class AnalysisRepository {
         }
 
         return feature;
+    }
+
+    public List<Map<String, Object>> getAllSpatialFeatures(Connection connection)
+            throws SQLException {
+
+        List<Map<String, Object>> features = new ArrayList<>();
+
+        appendSpatialFeatures(connection, features,
+                "habitat", "habitats", "habitat_id", "habitat_name");
+
+        appendSpatialFeatures(connection, features,
+                "biome", "biomes", "biome_id", "biome_name");
+
+        appendSpatialFeatures(connection, features,
+                "checkpoint", "checkpoints", "checkpoint_id", "checkpoint_name");
+
+        appendSpatialFeatures(connection, features,
+                "trail", "wildlife_trails", "trail_id", "trail_name");
+
+        appendSpatialFeatures(connection, features,
+                "sighting", "sightings", "sighting_id",
+                "COALESCE(NULLIF(TRIM(notes), ''), 'Sighting #' || TO_CHAR(sighting_id))");
+
+        return features;
+    }
+
+    private void appendSpatialFeatures(Connection connection, List<Map<String, Object>> features, String type,
+            String table, String idColumn, String nameExpression) throws SQLException {
+        String sql = "SELECT " + idColumn + " AS feature_id, "
+                + nameExpression + " AS feature_name, geom "
+                + "FROM " + table + " WHERE geom IS NOT NULL";
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                Struct geomObject = (Struct) rs.getObject("geom");
+
+                Map<String, Object> feature = new HashMap<>();
+                feature.put("type", type);
+                feature.put("id", rs.getLong("feature_id"));
+                feature.put("name", rs.getString("feature_name"));
+                feature.put("geometry", geomObject != null
+                        ? JGeometry.loadJS(geomObject) : null);
+
+                features.add(feature);
+            }
+        }
     }
 }

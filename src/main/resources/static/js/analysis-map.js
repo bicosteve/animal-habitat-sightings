@@ -7,6 +7,9 @@
 //       { type, id, name, geometry, point }; when a distance was calculated the
 //       two features are drawn plus a line between their representative points,
 //       labelled "Distance from {fromName} to {toName} is {X} km".
+//   relationshipFeatures: [{ type, id, name, role, geometry, point }] the
+//       subject of a relationship analysis plus every related feature; the
+//       subject is drawn thicker, each type in its own colour.
 //
 // Geometry objects use Oracle's gtype/srid/elemInfo/ordinates shape, where
 // ordinates are flat [lng, lat, lng, lat, ...] pairs.
@@ -21,6 +24,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }).addTo(map);
 
     const allLayers = L.featureGroup().addTo(map);
+
+    const TYPE_LABEL = {
+        habitat: "Habitat",
+        biome: "Biome",
+        checkpoint: "Checkpoint",
+        trail: "Wildlife Trail",
+        sighting: "Sighting"
+    };
+
+    const TYPE_STYLE = {
+        habitat: { color: "#3388ff", fill: "#3388ff" },
+        biome: { color: "#2e7d32", fill: "#2e7d32" },
+        checkpoint: { color: "#f9a825", fill: "#f9a825" },
+        trail: { color: "#6a1b9a", fill: "#6a1b9a" },
+        sighting: { color: "#d32f2f", fill: "#d32f2f" }
+    };
 
     // --- geometry helpers --------------------------------------------------
 
@@ -83,37 +102,53 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (geometry.gtype === 2001) {
             const p = pointLatLng(geometry);
-            return p ? L.marker(p) : null;
+            if (!p) {
+                return null;
+            }
+            // A circle marker, not the default pin: it honours the style
+            // (colour, weight), so each entity type keeps its own colour.
+            return L.circleMarker(p, Object.assign({ radius: 6 }, style));
         }
         return null;
     }
 
-    // --- 1. area/perimeter polygons ---------------------------------------
+    // --- 1. all spatial features --------------------------------------------
+    if (Array.isArray(allSpatialFeatures)) {
+        allSpatialFeatures.forEach(feature => {
 
-    analysisPolygons.forEach(row => {
-        const layer = drawGeometry(row.geometry, {
-            color: row.type === "Biome" ? "#2e7d32" : "#3388ff",
-            weight: 2,
-            fillColor: row.type === "Biome" ? "#2e7d32" : "#3388ff",
-            fillOpacity: 0.2,
-            pmIgnore: true
+            if (!feature || !feature.geometry) {
+                return;
+            }
+
+            const style = TYPE_STYLE[feature.type];
+
+            if (!style) {
+                return;
+            }
+
+            const layer = drawGeometry(feature.geometry, {
+                color: style.color,
+                weight: 2,
+                fillColor: style.fill,
+                fillOpacity: 0.2,
+                pmIgnore: true
+            });
+
+            if (!layer) {
+                return;
+            }
+
+            const label = `${TYPE_LABEL[feature.type]}: ${feature.name}`;
+
+            layer.bindTooltip(label, {
+                permanent: true,
+                direction: "center",
+                className: "analysis-label"
+            });
+
+            allLayers.addLayer(layer);
         });
-        if (!layer) {
-            return;
-        }
-
-        const area = Number(row.area).toFixed(1);
-        const perimeter = Number(row.perimeter).toFixed(1);
-        const label = `${row.name}<br>${area} m² · ${perimeter} m`;
-
-        layer.bindTooltip(label, {
-            permanent: true,
-            direction: "center",
-            className: "analysis-label"
-        });
-
-        allLayers.addLayer(layer);
-    });
+    }
 
     // --- 2. distance line --------------------------------------------------
 
@@ -127,13 +162,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Draw each selected feature's own shape (highlighted).
         [distanceData.from, distanceData.to].forEach(feature => {
+            const style = TYPE_STYLE[feature.type];
+
             const shape = drawGeometry(feature.geometry, {
-                color: "#d32f2f",
-                weight: 3,
-                fillColor: "#d32f2f",
-                fillOpacity: 0.15,
+                color: style ? style.color : "#424242",
+                weight: 4,
+                fillColor: style ? style.fill : "#424242",
+                fillOpacity: 0.3,
                 pmIgnore: true
             });
+
             if (shape) {
                 allLayers.addLayer(shape);
             }
@@ -167,6 +205,45 @@ document.addEventListener("DOMContentLoaded", () => {
             // Keep a visible label even for a very short line.
             L.circleMarker(midpoint, { radius: 0, opacity: 0 }).addTo(map);
         }
+    }
+
+    // --- 3. relationship features ------------------------------------------
+    if (Array.isArray(relationshipFeatures) && relationshipFeatures.length > 0) {
+        relationshipFeatures.forEach(feature => {
+            if (!feature || !feature.geometry) {
+                return;
+            }
+
+            const style = TYPE_STYLE[feature.type];
+            if (!style) {
+                return;
+            }
+
+            const isSubject = feature.role === "subject";
+
+            const layer = drawGeometry(feature.geometry, {
+                color: style.color,
+                weight: isSubject ? 4 : 2,
+                fillColor: style.fill,
+                fillOpacity: isSubject ? 0.35 : 0.15,
+                pmIgnore: true
+            });
+            if (!layer) {
+                return;
+            }
+
+            const isPoint = ["checkpoint", "sighting"].includes(feature.type);
+            const label = `${TYPE_LABEL[feature.type] || "Feature"}: ${feature.name || feature.id}`;
+
+            layer.bindTooltip(label, {
+                permanent: true,
+                direction: isPoint ? "top" : "center",
+                offset: isPoint ? [0, -8] : [0, 0],
+                className: "analysis-label"
+            });
+
+            allLayers.addLayer(layer);
+        });
     }
 
     // --- fit to everything drawn ------------------------------------------

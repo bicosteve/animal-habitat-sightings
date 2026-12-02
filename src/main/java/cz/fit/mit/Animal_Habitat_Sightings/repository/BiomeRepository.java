@@ -30,6 +30,61 @@ public class BiomeRepository {
         }
     }
 
+    public Biome getBiomeById(Connection connection, long biomeId) throws SQLException {
+        String sql = "SELECT * FROM biomes WHERE biome_id = ?";
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, biomeId);
+
+            try (ResultSet rset = stmt.executeQuery()) {
+                if (rset.next()) {
+                    Struct obj = (Struct) rset.getObject("geom");
+
+                    JGeometry geometry = obj != null
+                            ? JGeometry.loadJS(obj)
+                            : null;
+
+                    return new Biome(
+                            rset.getLong("biome_id"),
+                            rset.getString("biome_name"),
+                            rset.getString("description"),
+                            geometry
+                    );
+                }
+            }
+        }
+
+        return null;
+    }
+
+
+    public void updateBiome(Connection connection, Biome biome) throws Exception {
+        String sql = """
+            UPDATE biomes
+            SET biome_name = ?,
+                description = ?,
+                geom = ?
+            WHERE biome_id = ?
+            """;
+
+        if (biome.getGeom() == null) {
+            throw new SQLException("Biome geometry cannot be null.");
+        }
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setString(1, biome.getBiomeName());
+            stmt.setString(2, biome.getDescription());
+
+            Struct obj = JGeometry.storeJS(connection, biome.getGeom());
+            stmt.setObject(3, obj);
+
+            stmt.setLong(4, biome.getBiomeId());
+
+            stmt.executeUpdate();
+        }
+    }
+
+
     public List<Biome> getAllBiomes(Connection connection) throws SQLException {
         List<Biome> biomes = new ArrayList<>();
 
@@ -143,16 +198,21 @@ public class BiomeRepository {
     }
 
     // Distance to habitats
-    public List<Map<String, Object>> getDistancesToHabitats(Connection connection, long biomeId) throws SQLException {
+// Distance from a biome to every habitat
+    public List<Map<String, Object>> getDistancesToHabitats(
+            Connection connection, long biomeId) throws SQLException {
+
         String sql = """
-        SELECT b.biome_id,  b.biome_name, h.habitat_id, h.habitat_name,
-            SDO_GEOM.SDO_DISTANCE(  b.geom,  h.geom,
+        SELECT b.biome_id, b.biome_name, h.habitat_id, h.habitat_name,
+            SDO_GEOM.SDO_DISTANCE(
+                b.geom,
+                h.geom,
                 0.05,
                 'unit=M'
             ) AS distance
         FROM biomes b
-        JOIN habitats h
-            ON b.biome_id = ?
+        CROSS JOIN habitats h
+        WHERE b.biome_id = ?
         ORDER BY distance
         """;
 
@@ -178,7 +238,6 @@ public class BiomeRepository {
 
         return distances;
     }
-
     public void deleteBiome(Connection connection, long biomeId) throws SQLException {
         try (PreparedStatement stmt = connection.prepareStatement("DELETE FROM biomes WHERE biome_id = ?")) {
             stmt.setLong(1, biomeId);

@@ -48,6 +48,17 @@ public class BiomeService {
         }
     }
 
+    public Biome getBiomeById(long biomeId) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return biomeRepository.getBiomeById(conn, biomeId);
+        }
+    }
+
+    public void updateBiome(Biome biome) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            biomeRepository.updateBiome(conn, biome);
+        }
+    }
 
     public void deleteBiome(long biomeId) throws Exception {
         try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {

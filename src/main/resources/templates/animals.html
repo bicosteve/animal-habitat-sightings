@@ -68,7 +68,7 @@
                     <tbody>
                     <tr th:each="animal : ${animals}">
                         <td th:text="${animal.animalId}">1</td>
-                        <td th:text="${animal.animalName}">Animal name</td>
+                        <td><a th:href="@{/animals/{id}(id=${animal.animalId})}" th:text="${animal.animalName}">Animal name</a></td>
                         <td>
                             <span th:if="${animal.description}" th:text="${animal.description}">Description</span>
                             <span th:unless="${animal.description}" class="text-muted">&mdash;</span>

@@ -19,8 +19,7 @@ public class SightingRepository {
                 VALUES (?, ?, ?, ?)
                 """;
 
-        try (PreparedStatement stmt = connection.prepareStatement(
-                sql, new String[]{"SIGHTING_ID"})) {
+        try (PreparedStatement stmt = connection.prepareStatement(sql, new String[]{"SIGHTING_ID"})) {
 
             stmt.setLong(1, sighting.getAnimalId());
 
@@ -46,6 +45,43 @@ public class SightingRepository {
 
         throw new SQLException("Creating sighting failed, no ID returned.");
     }
+
+    public void updateSighting(Connection connection, Sighting sighting) throws Exception {
+        String sql = """
+            UPDATE sightings
+            SET animal_id = ?,
+                sighted_at = ?,
+                notes = ?,
+                geom = ?
+            WHERE sighting_id = ?
+            """;
+
+        if (sighting.getGeom() == null) {
+            throw new SQLException("Sighting geometry cannot be null.");
+        }
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+            stmt.setLong(1, sighting.getAnimalId());
+
+            if (sighting.getSightedAt() != null) {
+                stmt.setTimestamp(2,
+                        Timestamp.valueOf(sighting.getSightedAt()));
+            } else {
+                stmt.setNull(2, Types.TIMESTAMP);
+            }
+
+            stmt.setString(3, sighting.getNotes());
+
+            Struct obj = JGeometry.storeJS(
+                    connection, sighting.getGeom());
+
+            stmt.setObject(4, obj);
+            stmt.setLong(5, sighting.getSightingId());
+
+            stmt.executeUpdate();
+        }
+    }
+
 
     public List<Sighting> getAllSightings(Connection connection)
             throws SQLException {
@@ -86,18 +122,12 @@ public class SightingRepository {
      * and flagged with whether an image exists. The point coordinates are
      * extracted from the geometry for display.
      */
-    public List<Map<String, Object>> getAllSightingsForList(Connection connection)
-            throws SQLException {
-
+    public List<Map<String, Object>> getAllSightingsForList(Connection connection) throws SQLException {
         List<Map<String, Object>> rows = new ArrayList<>();
 
         String sql = """
-                SELECT s.sighting_id,
-                       s.animal_id,
-                       a.animal_name,
-                       s.sighted_at,
-                       s.notes,
-                       s.geom,
+                SELECT s.sighting_id, s.animal_id, a.animal_name, s.sighted_at, 
+                       s.notes,SDO_GEOM.SDO_POINTONSURFACE(s.geom, 0.05) AS point_location,
                        CASE WHEN EXISTS (
                            SELECT 1 FROM sighting_images i
                            WHERE i.sighting_id = s.sighting_id
@@ -111,15 +141,7 @@ public class SightingRepository {
              ResultSet rset = stmt.executeQuery()) {
 
             while (rset.next()) {
-                Struct obj = (Struct) rset.getObject("geom");
-
-                JGeometry geometry = obj != null
-                        ? JGeometry.loadJS(obj)
-                        : null;
-
-                double[] coordinates = geometry != null
-                        ? geometry.getPoint()
-                        : null;
+                double[] coordinates = getPointCoordinates(rset);
 
                 Timestamp timestamp = rset.getTimestamp("sighted_at");
 
@@ -145,7 +167,8 @@ public class SightingRepository {
 
     public Map<String, Object> getSightingDetails(Connection connection, long sightingId) throws SQLException {
         String sql = """
-                SELECT s.sighting_id, s.animal_id, a.animal_name, s.sighted_at, s.notes, s.geom,
+                SELECT s.sighting_id, s.animal_id, a.animal_name, s.sighted_at, s.notes,
+                       SDO_GEOM.SDO_POINTONSURFACE(s.geom, 0.05) AS point_location,
                        CASE WHEN EXISTS (
                            SELECT 1 FROM sighting_images i
                            WHERE i.sighting_id = s.sighting_id
@@ -160,16 +183,7 @@ public class SightingRepository {
 
             try (ResultSet rset = stmt.executeQuery()) {
                 if (rset.next()) {
-                    Struct obj = (Struct) rset.getObject("geom");
-
-                    JGeometry geometry = obj != null
-                            ? JGeometry.loadJS(obj)
-                            : null;
-
-                    double[] coordinates = geometry != null
-                            ? geometry.getPoint()
-                            : null;
-
+                    double[] coordinates = getPointCoordinates(rset);
                     Timestamp timestamp = rset.getTimestamp("sighted_at");
 
                     Map<String, Object> details = new HashMap<>();
@@ -270,5 +284,39 @@ public class SightingRepository {
             stmt.setLong(1, sightingId);
             stmt.executeUpdate();
         }
+    }
+
+    public Map<String, Long> getInitialSightingIds(Connection connection) throws SQLException {
+        Map<String, Long> sightings = new HashMap<>();
+        String sql = """
+            SELECT a.animal_name, s.sighting_id
+            FROM sightings s
+            JOIN animals a ON a.animal_id = s.animal_id
+            WHERE s.notes LIKE 'Initial sighting:%'
+            """;
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                sightings.put(
+                        rs.getString("animal_name"),
+                        rs.getLong("sighting_id")
+                );
+            }
+        }
+
+        return sightings;
+    }
+
+    private double[] getPointCoordinates(ResultSet rset) throws SQLException {
+        Struct pointObject = (Struct) rset.getObject("point_location");
+
+        if (pointObject == null) {
+            return null;
+        }
+
+        JGeometry point = JGeometry.loadJS(pointObject);
+        return point != null ? point.getPoint() : null;
     }
 }

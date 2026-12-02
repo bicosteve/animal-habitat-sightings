@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title th:text="'Habitat — ' + ${habitat['habitatName']}">Habitat detail</title>
+
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+        <link rel="stylesheet" th:href="@{/css/style.css}">
+    </head>
+    <body>
+
+        <div th:replace="~{fragments/navbar :: navbar('habitats')}"></div>
+
+        <main class="container mt-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+
+                <h2 th:text="'Habitat — ' + ${habitat['habitatName']}">
+                    Habitat detail
+                </h2>
+
+                <div class="d-flex gap-2">
+                    <a th:href="@{/habitats/{id}/edit(id=${habitat['habitatId']})}"
+                       class="btn btn-primary">
+                        Edit Habitat
+                    </a>
+
+                    <button type="button"
+                            class="btn btn-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#deleteHabitatModal">
+                        Delete Habitat
+                    </button>
+
+                    <a th:href="@{/habitats}" class="btn btn-outline-secondary">
+                        &larr; Back to habitats
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">ID</dt>
+                        <dd class="col-sm-8" th:text="${habitat['habitatId']}">1</dd>
+
+                        <dt class="col-sm-4">Name</dt>
+                        <dd class="col-sm-8" th:text="${habitat['habitatName']}">Habitat name</dd>
+
+                        <dt class="col-sm-4">Animal</dt>
+                        <dd class="col-sm-8">
+                            <span th:if="${habitat['animalName']}" th:text="${habitat['animalName']}">Animal name</span>
+                            <span th:unless="${habitat['animalName']}" class="text-muted">&mdash;</span>
+                        </dd>
+
+                        <dt class="col-sm-4">Area</dt>
+                        <dd class="col-sm-8"
+                            th:text="${habitat['area'] != null
+                            ? #numbers.formatDecimal(habitat['area'], 1, 2)
+                            : '—'}">0.00</dd>
+
+                        <dt class="col-sm-4">Perimeter</dt>
+                        <dd class="col-sm-8"
+                            th:text="${habitat['perimeter'] != null
+                            ? #numbers.formatDecimal(habitat['perimeter'], 1, 2)
+                            : '—'}">0.00</dd>
+
+                        <dt class="col-sm-4">Created</dt>
+                        <dd class="col-sm-8"
+                            th:text="${habitat['createdAt'] != null
+                            ? #dates.format(habitat['createdAt'], 'yyyy-MM-dd HH:mm')
+                            : '—'}">2026-01-01 12:00</dd>
+
+                        <dt class="col-sm-4">Centroid</dt>
+                        <dd class="col-sm-8"
+                            th:text="${habitat['centroidLongitude'] != null
+                            ? #numbers.formatDecimal(habitat['centroidLongitude'], 1, 5)
+                            + ', ' + #numbers.formatDecimal(habitat['centroidLatitude'], 1, 5)
+                            : '—'}">49.19510, 16.60680</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <!-- The checkpoints whose point falls inside the habitat polygon. -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <strong>Checkpoints in this habitat</strong>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(checkpoints)}">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="checkpoint : ${checkpoints}">
+                                <td th:text="${checkpoint['checkpointName']}">Checkpoint name</td>
+                                <td>
+                                    <span th:if="${checkpoint['checkpointType']}" th:text="${checkpoint['checkpointType']}">Type</span>
+                                    <span th:unless="${checkpoint['checkpointType']}" class="text-muted">&mdash;</span>
+                                </td>
+                                <td>
+                                    <span th:if="${checkpoint['description']}" th:text="${checkpoint['description']}">Description</span>
+                                    <span th:unless="${checkpoint['description']}" class="text-muted">&mdash;</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card-body" th:if="${#lists.isEmpty(checkpoints)}">
+                    <p class="text-muted mb-0">
+                        No checkpoints inside this habitat.
+                    </p>
+                </div>
+            </div>
+
+            <!-- The biomes whose polygon intersects the habitat polygon. -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <strong>Biomes intersecting this habitat</strong>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(biomes)}">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Biome</th>
+                                <th>ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="biome : ${biomes}">
+                                <td th:text="${biome['biomeName']}">Biome name</td>
+                                <td th:text="${biome['biomeId']}">1</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card-body" th:if="${#lists.isEmpty(biomes)}">
+                    <p class="text-muted mb-0">
+                        No biomes intersect this habitat.
+                    </p>
+                </div>
+            </div>
+
+            <!-- The sightings whose point falls inside the habitat polygon. -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <strong>Sightings inside this habitat</strong>
+                </div>
+
+                <div class="table-responsive" th:if="${!#lists.isEmpty(sightings)}">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Animal</th>
+                                <th>Date</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="sighting : ${sightings}">
+                                <td th:text="${sighting['sightingId']}">1</td>
+                                <td th:text="${sighting['animalId']}">1</td>
+                                <td th:text="${sighting['sightedAt'] != null
+                                    ? #dates.format(sighting['sightedAt'], 'yyyy-MM-dd HH:mm')
+                                    : '—'}">2026-01-01 12:00</td>
+                                <td>
+                                    <span th:if="${sighting['notes']}" th:text="${sighting['notes']}">Notes</span>
+                                    <span th:unless="${sighting['notes']}" class="text-muted">&mdash;</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card-body" th:if="${#lists.isEmpty(sightings)}">
+                    <p class="text-muted mb-0">
+                        No sightings inside this habitat.
+                    </p>
+                </div>
+            </div>
+            <div class="modal fade" id="deleteHabitatModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <div class="modal-header">
+                            <h5 class="modal-title">Delete Habitat</h5>
+                            <button type="button" class="btn-close"
+                                    data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            Are you sure you want to delete this habitat?
+                            This action cannot be undone.
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    data-bs-dismiss="modal">
+                                Cancel
+                            </button>
+
+                            <form th:action="@{/habitats/{id}/delete(id=${habitat['habitatId']})}"
+                                  method="post">
+                                <button type="submit" class="btn btn-danger">
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    </body>
+</html>

@@ -49,9 +49,9 @@ public class WildlifeTrailService {
         }
     }
 
-    public List<Map<String, Object>> getTrailsIntersectingHabitat(long habitatId) throws Exception {
+    public List<Map<String, Object>> getHabitatsIntersectingTrail(long trailId) throws Exception {
         try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
-            return trailRepository.getTrailsIntersectingHabitat(conn, habitatId);
+            return trailRepository.getHabitatsIntersectingTrail(conn, trailId);
         }
     }
 

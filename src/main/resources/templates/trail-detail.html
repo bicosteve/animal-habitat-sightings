@@ -17,7 +17,7 @@
 <div th:replace="~{fragments/navbar :: navbar('trails')}"></div>
 
 <main class="container mt-4">
-
+    <!-- Trail heading -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 th:text="'Trail — ' + ${trail.trailName}">Trail detail</h2>
 
@@ -26,6 +26,7 @@
         </a>
     </div>
 
+    <!-- Trail details -->
     <div class="card shadow-sm">
         <div class="card-body">
             <dl class="row mb-0">
@@ -68,6 +69,46 @@
                     data-bs-target="#deleteModal">
                 Delete
             </button>
+        </div>
+    </div>
+
+    <!-- Habitats intersected by this trail -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header">
+            <strong>Habitats Intersected by This Trail</strong>
+        </div>
+
+        <div class="card-body">
+
+            <div th:if="${#lists.isEmpty(habitats)}" class="text-muted">
+                This trail does not intersect any habitats.
+            </div>
+
+            <div th:unless="${#lists.isEmpty(habitats)}"
+                 class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Habitat</th>
+                        <th>Animal</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    <tr th:each="habitat : ${habitats}">
+                        <td>
+                            <a th:href="@{/habitats/{id}(id=${habitat.habitatId})}"
+                               th:text="${habitat.habitatName}">
+                                Habitat
+                            </a>
+                        </td>
+                        <td th:text="${habitat.animalName}">Animal</td>
+                    </tr>
+                    </tbody>
+                </table>
+
+            </div>
         </div>
     </div>
 

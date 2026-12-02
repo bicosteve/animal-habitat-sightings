@@ -32,6 +32,19 @@ public class HabitatService {
         }
     }
 
+
+    public Habitat getHabitatById(long habitatId) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return habitatRepository.getHabitatById(conn, habitatId);
+        }
+    }
+
+    public void updateHabitat(Habitat habitat) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            habitatRepository.updateHabitat(conn, habitat);
+        }
+    }
+
     public Map<String, Object> getHabitatDetails(long habitatId) throws Exception {
         try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
             return habitatRepository.getHabitatDetails(conn, habitatId);

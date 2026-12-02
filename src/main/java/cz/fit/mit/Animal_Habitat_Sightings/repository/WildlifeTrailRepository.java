@@ -111,50 +111,62 @@ public class WildlifeTrailRepository {
         return null;
     }
 
-    // Habitats the trail intersects
-    public List<Map<String, Object>> getTrailsIntersectingHabitat(Connection connection, long habitatId) throws SQLException {
+    // Habitats intersected by a selected trail
+    public List<Map<String, Object>> getHabitatsIntersectingTrail(Connection connection, long trailId) throws SQLException {
         String sql = """
-        SELECT t.trail_id, t.trail_name, t.description
-        FROM wildlife_trails t
-        JOIN habitats h
-            ON SDO_RELATE(t.geom,  h.geom,
-                'mask=ANYINTERACT'
-            ) = 'TRUE'
-        WHERE h.habitat_id = ?
-        """;
+            SELECT h.habitat_id, h.habitat_name, a.animal_name
+            FROM wildlife_trails t
+            JOIN habitats h
+                ON SDO_RELATE(
+                    t.geom,
+                    h.geom,
+                    'mask=ANYINTERACT'
+                ) = 'TRUE'
+            JOIN animals a
+                ON a.animal_id = h.animal_id
+            WHERE t.trail_id = ?
+            ORDER BY h.habitat_name
+            """;
 
-        List<Map<String, Object>> trails = new ArrayList<>();
+        List<Map<String, Object>> habitats = new ArrayList<>();
 
         try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setLong(1, habitatId);
+            stmt.setLong(1, trailId);
 
             try (ResultSet rset = stmt.executeQuery()) {
                 while (rset.next()) {
-                    Map<String, Object> trail = new HashMap<>();
+                    Map<String, Object> habitat = new HashMap<>();
 
-                    trail.put("trailId", rset.getLong("trail_id"));
-                    trail.put("trailName", rset.getString("trail_name"));
-                    trail.put("description", rset.getString("description"));
+                    habitat.put("habitatId", rset.getLong("habitat_id"));
+                    habitat.put("habitatName", rset.getString("habitat_name"));
+                    habitat.put("animalName", rset.getString("animal_name"));
 
-                    trails.add(trail);
+                    habitats.add(habitat);
                 }
             }
         }
 
-        return trails;
+        return habitats;
     }
 
     // Sigthings within 100m of a trail
+    // Sightings within a specified distance of a trail
     public List<Map<String, Object>> getSightingsNearTrail(
             Connection connection, long trailId, double distance) throws SQLException {
 
         String sql = """
-        SELECT s.sighting_id, s.animal_id, s.sighted_at, s.notes
+        SELECT s.sighting_id, s.animal_id, a.animal_name, s.sighted_at, s.notes
         FROM sightings s
+        JOIN animals a
+            ON a.animal_id = s.animal_id
         JOIN wildlife_trails t
-            ON SDO_WITHIN_DISTANCE( s.geom, t.geom, ?
+            ON SDO_WITHIN_DISTANCE(
+                s.geom,
+                t.geom,
+                ?
             ) = 'TRUE'
         WHERE t.trail_id = ?
+        ORDER BY s.sighted_at DESC
         """;
 
         List<Map<String, Object>> sightings = new ArrayList<>();
@@ -169,6 +181,7 @@ public class WildlifeTrailRepository {
 
                     sighting.put("sightingId", rset.getLong("sighting_id"));
                     sighting.put("animalId", rset.getLong("animal_id"));
+                    sighting.put("animalName", rset.getString("animal_name"));
                     sighting.put("sightedAt", rset.getTimestamp("sighted_at"));
                     sighting.put("notes", rset.getString("notes"));
 

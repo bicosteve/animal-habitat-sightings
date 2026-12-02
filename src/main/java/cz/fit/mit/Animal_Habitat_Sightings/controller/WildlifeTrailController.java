@@ -66,7 +66,7 @@ public class WildlifeTrailController {
 
         trailService.addTrail(trail);
 
-        return "redirect:/trails";
+        return "redirect:/";
     }
 
     /**
@@ -74,10 +74,7 @@ public class WildlifeTrailController {
      * description, length, and creation time, with controls to edit or delete.
      */
     @GetMapping("/{trailId}")
-    public String viewTrail(@PathVariable long trailId,
-                            Model model,
-                            RedirectAttributes redirectAttributes) throws Exception {
-
+    public String viewTrail(@PathVariable long trailId, Model model, RedirectAttributes redirectAttributes) throws Exception {
         Map<String, Object> trail = trailService.getTrailDetails(trailId);
 
         if (trail == null) {
@@ -87,6 +84,7 @@ public class WildlifeTrailController {
         }
 
         model.addAttribute("trail", trail);
+        model.addAttribute("habitats", trailService.getHabitatsIntersectingTrail(trailId));
         return "trail-detail";
     }
 
@@ -151,7 +149,7 @@ public class WildlifeTrailController {
 
         trailService.updateTrail(trail);
 
-        return "redirect:/trails";
+        return "redirect:/";
     }
 
     @PostMapping("/{trailId}/delete")
@@ -160,7 +158,7 @@ public class WildlifeTrailController {
 
         trailService.deleteTrail(trailId);
         redirectAttributes.addFlashAttribute("success", "Trail deleted.");
-        return "redirect:/trails";
+        return "redirect:/";
     }
 
     /**

@@ -32,6 +32,27 @@ public class AnimalController {
         return "animals";
     }
 
+    /**
+     * The detail page of one animal, with the number of habitats and
+     * sightings that reference it.
+     */
+    @GetMapping("/{animalId}")
+    public String showAnimal(@PathVariable long animalId,
+    Model model,
+    RedirectAttributes redirectAttributes) throws Exception {
+
+        Animal animal = animalService.getAnimalById(animalId);
+        if (animal == null) {
+            redirectAttributes.addFlashAttribute("warning",
+                "That animal no longer exists.");
+            return "redirect:/animals";
+        }
+
+        model.addAttribute("animal", animal);
+        model.addAttribute("impact", animalService.getDeletionImpact(animalId));
+        return "animal-detail";
+    }
+
     @GetMapping("/new")
     public String showAddForm(Model model) {
         model.addAttribute("animal", new Animal());
@@ -60,7 +81,7 @@ public class AnimalController {
             throw ex;
         }
 
-        return "redirect:/animals";
+        return "redirect:/";
     }
 
     @GetMapping("/{animalId}/edit")
@@ -106,7 +127,7 @@ public class AnimalController {
             throw ex;
         }
 
-        return "redirect:/animals";
+        return "redirect:/";
     }
 
     /**
@@ -126,7 +147,7 @@ public class AnimalController {
         animalService.deleteAnimal(animalId);
         redirectAttributes.addFlashAttribute("success",
                 "Animal deleted, along with its sightings and habitats.");
-        return "redirect:/animals";
+        return "redirect:/";
     }
 
     /**

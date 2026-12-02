@@ -30,8 +30,8 @@
     <div class="mb-4">
         <h2>Analysis</h2>
         <p class="text-muted">
-            Area and perimeter of habitats and biomes, and the distance
-            between any two features.
+            View habitats, biomes, checkpoints, wildlife trails, and sightings
+            together on the map. Each spatial type has its own colour.
         </p>
     </div>
 
@@ -183,6 +183,278 @@
         </div>
     </div>
 
+    <!-- Section 3: Distance from a biome to every habitat -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Distance from a Biome to Every Habitat</strong>
+        </div>
+
+        <div class="card-body">
+            <p class="text-muted">
+                Select a biome to calculate its shortest distance to every habitat.
+                Results are ordered from nearest to farthest.
+            </p>
+
+            <form th:action="@{/analysis/biome-distances}"
+                  method="post"
+                  class="row g-3">
+
+                <div class="col-md-8">
+                    <label for="biomeId" class="form-label">Biome</label>
+
+                    <select id="biomeId"
+                            name="biomeId"
+                            class="form-select"
+                            required>
+
+                        <option value="">Choose a biome</option>
+
+                        <option th:each="b : ${biomes}"
+                                th:value="${b.biomeId}"
+                                th:text="${b.biomeName}"
+                                th:selected="${b.biomeId == selectedBiomeId}">
+                            Biome
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-success w-100">
+                        Calculate Distances
+                    </button>
+                </div>
+            </form>
+
+            <!-- Results -->
+            <div th:if="${biomeDistances != null}" class="mt-4">
+
+                <div th:if="${#lists.isEmpty(biomeDistances)}"
+                     class="alert alert-info">
+                    No habitats found.
+                </div>
+
+                <div th:unless="${#lists.isEmpty(biomeDistances)}"
+                     class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Habitat</th>
+                            <th class="text-end">Distance (m)</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="row : ${biomeDistances}">
+                            <td th:text="${row.habitatName}">Habitat</td>
+
+                            <td class="text-end"
+                                th:text="${#numbers.formatDecimal(row.distance, 1, 2)}">
+                                0.00
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Sightings near a wildlife trail -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Sightings Near a Wildlife Trail</strong>
+        </div>
+
+        <div class="card-body">
+            <p class="text-muted">
+                Find animal sightings within a specified distance of a wildlife trail.
+            </p>
+
+            <form th:action="@{/analysis/nearby-sightings}"
+                  method="post"
+                  class="row g-3">
+
+                <div class="col-md-6">
+                    <label for="trailId" class="form-label">Wildlife Trail</label>
+
+                    <select id="trailId"
+                            name="trailId"
+                            class="form-select"
+                            required>
+
+                        <option value="">Choose a trail</option>
+
+                        <option th:each="t : ${trails}"
+                                th:value="${t.trailId}"
+                                th:text="${t.trailName}"
+                                th:selected="${t.trailId == selectedTrailId}">
+                            Trail
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="distance" class="form-label">
+                        Search radius (m)
+                    </label>
+
+                    <input type="number"
+                           id="distance"
+                           name="distance"
+                           class="form-control"
+                           min="1"
+                           step="1"
+                           th:value="${trailDistance != null ? trailDistance : 100}"
+                           required>
+                </div>
+
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-success w-100">
+                        Search
+                    </button>
+                </div>
+            </form>
+
+            <!-- Error -->
+            <div th:if="${nearbySightingsError}"
+                 class="alert alert-warning mt-3"
+                 th:text="${nearbySightingsError}">
+            </div>
+
+            <!-- Results -->
+            <div th:if="${nearbySightings != null}" class="mt-4">
+
+                <h5 class="mb-3">Search Results</h5>
+
+                <div th:if="${#lists.isEmpty(nearbySightings)}"
+                     class="alert alert-info">
+                    No sightings found within the selected distance.
+                </div>
+
+                <div th:unless="${#lists.isEmpty(nearbySightings)}"
+                     class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>Sighting</th>
+                            <th>Animal</th>
+                            <th>Date</th>
+                            <th>Notes</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="row : ${nearbySightings}">
+                            <td th:text="${row.sightingId}">1</td>
+
+                            <td th:text="${row.animalName}">Animal</td>
+
+                            <td th:text="${row.sightedAt != null
+                                      ? #dates.format(row.sightedAt, 'yyyy-MM-dd HH:mm')
+                                      : '—'}">
+                                Date
+                            </td>
+
+                            <td th:text="${row.notes != null ? row.notes : '—'}">
+                                Notes
+                            </td>
+
+                            <td>
+                                <a th:href="@{/sightings/{id}(id=${row.sightingId})}"
+                                   class="btn btn-outline-primary btn-sm">
+                                    View Sighting
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 5: Similar Image Search -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            <strong>Similar Image Search</strong>
+        </div>
+
+        <div class="card-body">
+            <p class="text-muted">
+                Select an existing sighting image to find other sightings
+                with visually similar images.
+            </p>
+
+            <form th:action="@{/analysis/images}" method="post" class="row g-3">
+                <div class="col-md-8">
+                    <label for="sourceSightingId" class="form-label">
+                        Reference Sighting
+                    </label>
+
+                    <select id="sourceSightingId"
+                            name="sourceSightingId"
+                            class="form-select"
+                            required>
+                        <option value="">Choose a sighting</option>
+
+                        <option th:each="s : ${imageSightings}"
+                                th:value="${s.sightingId}"
+                                th:text="${s.animalName + ' — Sighting #' + s.sightingId}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-success w-100">
+                        Find Similar Images
+                    </button>
+                </div>
+            </form>
+
+            <div th:if="${imageSearchResults != null}" class="mt-4">
+                <h5>Search Results</h5>
+
+                <div th:if="${#lists.isEmpty(imageSearchResults)}"
+                     class="alert alert-info">
+                    No similar images found.
+                </div>
+
+                <div th:unless="${#lists.isEmpty(imageSearchResults)}"
+                     class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>Sighting</th>
+                            <th>Animal</th>
+                            <th>Similarity Score</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="match : ${imageSearchResults}">
+                            <td th:text="${match.sightingId}">1</td>
+                            <td th:text="${match.animalName}">Animal</td>
+                            <td th:text="${#numbers.formatDecimal(match.matchScore, 1, 3)}">
+                                0.000
+                            </td>
+                            <td>
+                                <a th:href="@{/sightings/{id}(id=${match.sightingId})}"
+                                   class="btn btn-outline-primary btn-sm">
+                                    View Sighting
+                                </a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -190,8 +462,7 @@
 
 <!-- Data for the analysis map, passed from Spring. -->
 <script th:inline="javascript">
-    // Area/perimeter polygons (each with geometry, centroid, area, perimeter).
-    const analysisPolygons = /*[[${areaRows}]]*/ [];
+    const allSpatialFeatures = /*[[${allSpatialFeatures}]]*/ [];
 
     // When a distance was calculated: the two features + the measured value
     // (in kilometres) and their names.
@@ -202,29 +473,41 @@
         from: /*[[${fromFeature}]]*/ null,
         to: /*[[${toFeature}]]*/ null
     };
+
+    // When a relationship analysis ran: the subject feature plus every
+    // related feature, each with its geometry so the map can draw them.
+    const relationshipFeatures = /*[[${relationshipFeatures}]]*/ [];
 </script>
 
 <script th:src="@{/js/analysis-map.js}"></script>
 
 <script>
     (function () {
-        // Each option value is "type:id". Before submitting, split both
-        // selections into the type/id hidden fields the controller reads.
-        const form = document.querySelector('form[action$="/analysis/distance"]');
-        if (!form) {
-            return;
-        }
-
         function split(value, typeField, idField) {
             const parts = (value || '').split(':');
+
             document.getElementById(typeField).value = parts[0] || '';
             document.getElementById(idField).value = parts[1] || '';
         }
 
-        form.addEventListener('submit', function () {
-            split(document.getElementById('fromSelect').value, 'fromType', 'fromId');
-            split(document.getElementById('toSelect').value, 'toType', 'toId');
-        });
+        const distanceForm =
+            document.querySelector('form[action$="/analysis/distance"]');
+
+        if (distanceForm) {
+            distanceForm.addEventListener('submit', function () {
+                split(
+                    document.getElementById('fromSelect').value,
+                    'fromType',
+                    'fromId'
+                );
+
+                split(
+                    document.getElementById('toSelect').value,
+                    'toType',
+                    'toId'
+                );
+            });
+        }
     })();
 </script>
 </body>

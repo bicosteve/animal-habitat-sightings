@@ -33,30 +33,16 @@ public class AnalysisService {
             "habitat",   new GeometrySource("habitats", "habitat_id", "habitat_name"),
             "biome",     new GeometrySource("biomes", "biome_id", "biome_name"),
             "checkpoint",new GeometrySource("checkpoints", "checkpoint_id", "checkpoint_name"),
-            "trail",     new GeometrySource("wildlife_trails", "trail_id", "trail_name")
+            "trail",     new GeometrySource("wildlife_trails", "trail_id", "trail_name"),
+            // Sightings have no name column; their notes are used as a label
+            // and the service falls back to "Sighting #<id>" when blank.
+            "sighting",  new GeometrySource("sightings", "sighting_id", "notes")
     );
 
-    /**
-     * Area/perimeter rows with map-ready geometry: each row's {@code geometry}
-     * and {@code centroid} JGeometry values are converted to plain maps the
-     * JavaScript map can read (gtype/srid/elemInfo/ordinates).
-     */
+    // Gets area and Perimeter of a geometry
     public List<Map<String, Object>> getAreaAndPerimeter() throws Exception {
         try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
-            List<Map<String, Object>> rows = analysisRepository.getAreaAndPerimeter(conn);
-
-            List<Map<String, Object>> result = new ArrayList<>();
-            for (Map<String, Object> row : rows) {
-                Map<String, Object> out = new HashMap<>();
-                out.put("type", row.get("type"));
-                out.put("name", row.get("name"));
-                out.put("area", row.get("area"));
-                out.put("perimeter", row.get("perimeter"));
-                out.put("geometry", convertGeometry((JGeometry) row.get("geometry")));
-                out.put("centroid", convertGeometry((JGeometry) row.get("centroid")));
-                result.add(out);
-            }
-            return result;
+            return analysisRepository.getAreaAndPerimeter(conn);
         }
     }
 
@@ -111,6 +97,24 @@ public class AnalysisService {
     }
 
     /**
+     * A readable label for a feature. Sightings (and any feature without a
+     * name of its own) fall back to "&lt;Type&gt; #&lt;id&gt;".
+     */
+    private String labelFor(String type, long id, String name) {
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        return switch (type == null ? "" : type) {
+            case "sighting" -> "Sighting #" + id;
+            case "habitat" -> "Habitat #" + id;
+            case "biome" -> "Biome #" + id;
+            case "checkpoint" -> "Checkpoint #" + id;
+            case "trail" -> "Trail #" + id;
+            default -> type + " #" + id;
+        };
+    }
+
+    /**
      * Converts an Oracle {@link JGeometry} to the plain gtype/srid/elemInfo/
      * ordinates map the map JavaScript consumes (mirrors HabitatService), or
      * {@code null} if the geometry is absent.
@@ -120,11 +124,48 @@ public class AnalysisService {
             return null;
         }
 
+        double[] ordinates = geometry.getOrdinatesArray();
+
+        if (geometry.isPoint()) {
+            double[] point = geometry.getFirstPoint();
+
+            if (point != null) {
+                ordinates = point;
+            }
+        }
+
         Map<String, Object> data = new HashMap<>();
         data.put("gtype", geometry.getDimensions() * 1000 + geometry.getType());
         data.put("srid", geometry.getSRID());
         data.put("elemInfo", geometry.getElemInfo());
-        data.put("ordinates", geometry.getOrdinatesArray());
+        data.put("ordinates", ordinates);
+
         return data;
+    }
+
+    public List<Map<String, Object>> getAllSpatialFeatures() throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+
+            List<Map<String, Object>> rows =
+                    analysisRepository.getAllSpatialFeatures(conn);
+
+            List<Map<String, Object>> result = new ArrayList<>();
+
+            for (Map<String, Object> row : rows) {
+                String type = (String) row.get("type");
+                long id = ((Number) row.get("id")).longValue();
+
+                Map<String, Object> feature = new HashMap<>();
+                feature.put("type", type);
+                feature.put("id", id);
+                feature.put("name", labelFor(type, id, (String) row.get("name")));
+                feature.put("geometry",
+                        convertGeometry((JGeometry) row.get("geometry")));
+
+                result.add(feature);
+            }
+
+            return result;
+        }
     }
 }
