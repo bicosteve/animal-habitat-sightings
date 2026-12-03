@@ -1,8 +1,8 @@
 # Animal Habitats and Sightings Management System
 
-A Java web application for managing wildlife data in an Oracle Database. It supports relational records, spatial data (`MDSYS.SDO_GEOMETRY`), interactive maps, spatial analysis, and multimedia image processing (`ORDSYS.ORDImage` and `ORDSYS.SI_StillImage`).
+## Introduction
 
-This application fulfills the requirements of the Spatial and Multimedia Databases course at FIT VUT.
+A Java web application for managing wildlife data in an Oracle Database. It supports relational records, spatial data (`MDSYS.SDO_GEOMETRY`), interactive maps, spatial analysis, and multimedia image processing (`ORDSYS.ORDImage` and `ORDSYS.SI_StillImage`).
 
 ---
 
@@ -37,22 +37,30 @@ The initial dataset and sample photos are loaded through the web application's *
 
 ## 3. Starting the Application
 
-Open a terminal in the project root directory (where `pom.xml` is located).
+Follow these steps to unpack and start the application:
 
-### Linux / macOS
+1. **Unzip the archive**:
+   ```bash
+   unzip animal-habitat-sightings.zip
+   ```
+2. **Navigate into the project directory**:
+   ```bash
+   cd animal-habitat-sightings
+   ```
+3. **Execute the Maven Wrapper**:
 
-```bash
-chmod +x mvnw
-./mvnw spring-boot:run
-```
+   - **Linux / macOS**:
+     ```bash
+     chmod +x mvnw
+     ./mvnw spring-boot:run
+     ```
 
-### Windows (PowerShell or Command Prompt)
+   - **Windows (PowerShell or Command Prompt)**:
+     ```cmd
+     .\mvnw.cmd spring-boot:run
+     ```
 
-```cmd
-.\mvnw.cmd spring-boot:run
-```
-
-Maven will compile the source code, download dependencies, and start the embedded web server on port **8080** by default.
+Maven Wrapper will compile the source code, download any missing dependencies automatically, and start the embedded web server on port **8080** by default. No standalone Apache Maven installation is required.
 
 When started, open your browser at:
 **[http://localhost:8080](http://localhost:8080)**
