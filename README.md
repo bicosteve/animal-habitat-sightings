@@ -10,7 +10,7 @@ A Java web application for managing wildlife data in an Oracle Database. It supp
 
 ## 2. Requirements & Prerequisites
 
-- **Java Development Kit (JDK) 21** or later.
+- **Java Development Kit (JDK) 17** or higher (e.g., JDK 17, JDK 21).
 - Oracle Database (Enterprise Edition with Oracle Spatial and Oracle Multimedia features).
 - Oracle SQL Client (e.g. Oracle SQL Developer or `sqlplus`) to execute the initial schema script.
 
@@ -109,7 +109,7 @@ If port 8080 is already in use on your system, you can specify a different port 
 | **Runtime Credentials Configuration** | Users can set/change Oracle JDBC URL, username, and password dynamically via the web GUI without recompiling. | `DatabaseController.java`<br>`DatabaseService.java`<br>`DatabaseConfig.java` |
 | **Database Reinitialization** | One-click database reset and seed function available in the web GUI. | `DatabaseController.java`<br>`schemas/reset-data.sql` |
 | **Graphical User Interface & Help** | Responsive Bootstrap 5 web interface with full interactive map editor and dedicated in-app Help section (`/help`). | `src/main/resources/templates/`<br>`/help` |
-| **Platform Independence** | Standard Java 21 Spring Boot app executable via Maven Wrapper on both Linux/macOS (`./mvnw`) and Windows (`mvnw.cmd`). | `mvnw`, `mvnw.cmd`, `pom.xml` |
+| **Platform Independence** | Standard Java 17+ Spring Boot app executable via Maven Wrapper on both Linux/macOS (`./mvnw`) and Windows (`mvnw.cmd`). | `mvnw`, `mvnw.cmd`, `pom.xml` |
 
 ---
 

@@ -6,7 +6,7 @@ This document provides a technical overview of the application architecture, dat
 
 ## 1. System Architecture
 
-The application is built as a client-server web system using **Java 21** and **Spring Boot 4**:
+- **Application Layer**: Built as a client-server web system using **Java 17+** (JDK 17 / 21) and **Spring Boot**:
 
 - **Presentation Layer**: Responsive HTML5 user interface built with Bootstrap 5, Leaflet JS, and Leaflet Geoman for map drawing and geometry editing.
 - **Application Layer**: Spring MVC controllers, domain models, validation binders, and service classes managing transaction boundaries.
