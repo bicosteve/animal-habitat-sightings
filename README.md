@@ -1,12 +1,14 @@
 # Animal Habitats and Sightings Management System
 
-## Introduction
+---
+
+## 1. Introduction
 
 A Java web application for managing wildlife data in an Oracle Database. It supports relational records, spatial data (`MDSYS.SDO_GEOMETRY`), interactive maps, spatial analysis, and multimedia image processing (`ORDSYS.ORDImage` and `ORDSYS.SI_StillImage`).
 
 ---
 
-## 1. Requirements & Prerequisites
+## 2. Requirements & Prerequisites
 
 - **Java Development Kit (JDK) 21** or later.
 - Oracle Database (Enterprise Edition with Oracle Spatial and Oracle Multimedia features).
@@ -16,7 +18,7 @@ The project includes the Maven Wrapper (`mvnw` and `mvnw.cmd`), so a standalone 
 
 ---
 
-## 2. Database Schema Setup
+## 3. Database Schema Setup
 
 Before starting the web application for the first time on a new database schema:
 
@@ -31,11 +33,11 @@ The script creates:
 - R-Tree spatial indexes (`MDSYS.SPATIAL_INDEX_V2`).
 - `BEFORE INSERT OR UPDATE` geometry validation triggers.
 
-The initial dataset and sample photos are loaded through the web application's **Reinitialize Database** function (see Section 5 below).
+The initial dataset and sample photos are loaded through the web application's **Reinitialize Database** function (see Section 6 below).
 
 ---
 
-## 3. Starting the Application
+## 4. Starting the Application
 
 Follow these steps to unpack and start the application:
 
@@ -75,7 +77,7 @@ If port 8080 is already in use on your system, you can specify a different port 
 
 ---
 
-## 4. Configuring Database Credentials
+## 5. Configuring Database Credentials
 
 1. In the application, navigate to the **Database** page from the top navigation bar (or go to `http://localhost:8080/database`).
 2. Enter your Oracle JDBC connection URL (e.g., `jdbc:oracle:thin:@//gort.fit.vutbr.cz:1521/orclpdb`), database username, and password.
@@ -84,7 +86,7 @@ If port 8080 is already in use on your system, you can specify a different port 
 
 ---
 
-## 5. Loading / Reinitializing Sample Data
+## 6. Loading / Reinitializing Sample Data
 
 1. Open the **Database** page (`/database`).
 2. Select **Reinitialize Database** and confirm when prompted.
@@ -93,7 +95,7 @@ If port 8080 is already in use on your system, you can specify a different port 
 
 ---
 
-## 6. Specification & Course Requirements Matrix
+## 7. Specification & Course Requirements Matrix
 
 | Requirement | Implementation Details | Location in Code / Schema |
 |---|---|---|
@@ -111,7 +113,7 @@ If port 8080 is already in use on your system, you can specify a different port 
 
 ---
 
-## 7. Project File Structure
+## 8. Project File Structure
 
 - `pom.xml` — Maven build configuration and project dependencies.
 - `mvnw` / `mvnw.cmd` — Maven Wrapper scripts for Linux/macOS and Windows.
