@@ -125,3 +125,84 @@ If port 8080 is already in use on your system, you can specify a different port 
   - `.../controller/` — Spring MVC controllers and geometry binders.
 - `src/main/resources/templates/` — Thymeleaf HTML templates (dashboard, forms, details, help).
 - `src/main/resources/static/` — Static web assets (CSS styling, Leaflet JS, geometry drawing scripts).
+
+---
+
+## 9. Application Architecture & Data Flow
+
+The application follows a clean 3-tier architecture: Presentation (Client Browser), Business Logic (Spring Boot), and Database Server (Oracle DB).
+
+```
++-----------------------------------------------------------------------------------+
+| 1. CLIENT BROWSER                                                                 |
+|   - Leaflet JS Map / Leaflet Geoman (Geometry Drawing & Editing)                  |
+|   - Crop / Rotate Controls & HTML Forms                                           |
++-----------------------------------------------------------------------------------+
+                                         |  HTTP POST / GET
+                                         v
++-----------------------------------------------------------------------------------+
+| 2. SPRING BOOT APPLICATION SERVER                                                 |
+|   a. Controller Layer: Form Binding & GeometryBinder.parse()                      |
+|   b. Service Layer: Transaction Control & Connection State Machine                |
+|   c. Repository Layer: JDBC Access & JGeometry / OrdImage Handling                |
++-----------------------------------------------------------------------------------+
+                                         |  Oracle JDBC (SQL / PL/SQL)
+                                         v
++-----------------------------------------------------------------------------------+
+| 3. ORACLE DATABASE SERVER (Enterprise Edition)                                    |
+|   a. Oracle Spatial (MDSYS.SDO_GEOMETRY): Triggers, R-Tree Indexes, SDO Operators  |
+|   b. Oracle Multimedia (ORDSYS.ORDImage): In-DB Transformations (rotate, cut)     |
+|   c. SQL/MM Still Image (ORDSYS.SI_StillImage): Feature Extractions & CBIR Search |
++-----------------------------------------------------------------------------------+
+```
+
+### 9.1 Spatial Geometry Creation & Storage Flow
+
+```
+[User draws shape on map]
+          |
+          v
+[geometry-draw.js]
+  - Calculates counter-clockwise orientation for outer rings (1003)
+  - Formats CSV fields: sdo_gtype, sdo_srid (4326), sdo_elem_info, sdo_ordinates
+          |
+          v  HTTP POST submit
+[GeometryBinder.parse()]
+  - Validates CSV arrays & creates oracle.spatial.geometry.JGeometry
+          |
+          v
+[Repository (e.g., HabitatRepository)]
+  - Calls JGeometry.storeJS(connection, geom) -> converts to java.sql.Struct
+  - Executes INSERT INTO habitats (..., geom) VALUES (..., ?)
+          |
+          v
+[Oracle Database Server]
+  - PL/SQL Trigger (e.g., TRG_HABITATS_VALIDATE_GEOM) validates SRID 4326, GTYPE 2003, and topology
+  - R-Tree Spatial Index (IDX_HABITATS_GEOM) indexes geometry for SDO_RELATE queries
+```
+
+### 9.2 Multimedia Image Transformation & CBIR Search Flow
+
+```
+[User crops or rotates image on web GUI]
+          |
+          v  HTTP POST (sightingId, crop box fractions or rotation angle)
+[SightingController / SightingService]
+          |
+          v
+[SightingImageRepository]
+  1. Starts JDBC Transaction & acquires Row Lock: SELECT image FROM sighting_images FOR UPDATE
+  2. Reads image dimensions: image.getWidth(), image.getHeight()
+  3. Executes Server-Side Transformation:
+     - Rotate: image.process("rotate=90.0")
+     - Crop:   image.process("cut=originX originY width height")
+  4. Flushes updated LOB & nulls stale feature columns
+  5. Commits Transaction
+  6. Re-populates Still Image Features (SI_StillImage):
+     - Derives SI_AverageColor, SI_ColorHistogram, SI_PositionalColor, SI_Texture
+          |
+          v
+[Similar Image Search (CBIR)]
+  - Executes SI_ScoreByFtrList with SI_MkFtrList across feature vectors
+  - Returns ranked list of visually similar sightings
+```
