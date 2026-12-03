@@ -125,46 +125,6 @@
                     <section class="col-12 col-lg-9">
                         <div class="row g-3">
 
-                            <!-- Animals -->
-                            <div class="col-12 col-xl-6">
-                                <div class="card shadow-sm">
-                                    <div class="card-header d-flex justify-content-between align-items-center">
-                                        <strong>Animals</strong>
-                                        <a th:href="@{/animals}" class="small">View all &rarr;</a>
-                                    </div>
-
-                                    <div class="table-responsive">
-                                        <table class="table table-hover mb-0 align-middle">
-                                            <thead>
-                                                <tr>
-                                                    <th>ID</th>
-                                                    <th>Animal Name</th>
-                                                    <th>Description</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr th:each="animal : ${animals}"
-                                                    class="js-row"
-                                                    th:data-href="@{/animals/{id}(id=${animal.animalId})}">
-                                                    <td th:text="${animal.animalId}">1</td>
-                                                    <td><a th:href="@{/animals/{id}(id=${animal.animalId})}" th:text="${animal.animalName}">Animal name</a></td>
-                                                    <td>
-                                                        <span th:if="${animal.description}"
-                                                            th:text="${animal.description}">Description</span>
-                                                        <span th:unless="${animal.description}" class="text-muted">&mdash;</span>
-                                                    </td>
-                                                </tr>
-                                                <tr th:if="${#lists.isEmpty(animals)}">
-                                                    <td colspan="3" class="text-center text-muted">
-                                                        No animals added yet.
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-
                             <!-- Habitats -->
                             <div class="col-12 col-xl-6">
                                 <div class="card shadow-sm">
@@ -206,12 +166,12 @@
                                 </div>
                             </div>
 
-                            <!-- Biomes -->
+                            <!-- Animals -->
                             <div class="col-12 col-xl-6">
                                 <div class="card shadow-sm">
                                     <div class="card-header d-flex justify-content-between align-items-center">
-                                        <strong>Biomes</strong>
-                                        <a th:href="@{/biomes}" class="small">View all &rarr;</a>
+                                        <strong>Animals</strong>
+                                        <a th:href="@{/animals}" class="small">View all &rarr;</a>
                                     </div>
 
                                     <div class="table-responsive">
@@ -219,25 +179,67 @@
                                             <thead>
                                                 <tr>
                                                     <th>ID</th>
-                                                    <th>Biome Name</th>
+                                                    <th>Animal Name</th>
                                                     <th>Description</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr th:each="biome : ${biomes}"
+                                                <tr th:each="animal : ${animals}"
                                                     class="js-row"
-                                                    th:data-href="@{/biomes/{id}(id=${biome.biomeId})}">
-                                                    <td th:text="${biome.biomeId}">1</td>
-                                                    <td><a th:href="@{/biomes/{id}(id=${biome.biomeId})}" th:text="${biome.biomeName}">Biome name</a></td>
+                                                    th:data-href="@{/animals/{id}(id=${animal.animalId})}">
+                                                    <td th:text="${animal.animalId}">1</td>
+                                                    <td><a th:href="@{/animals/{id}(id=${animal.animalId})}" th:text="${animal.animalName}">Animal name</a></td>
                                                     <td>
-                                                        <span th:if="${biome.description}"
-                                                            th:text="${biome.description}">Description</span>
-                                                        <span th:unless="${biome.description}" class="text-muted">&mdash;</span>
+                                                        <span th:if="${animal.description}"
+                                                            th:text="${animal.description}">Description</span>
+                                                        <span th:unless="${animal.description}" class="text-muted">&mdash;</span>
                                                     </td>
                                                 </tr>
-                                                <tr th:if="${#lists.isEmpty(biomes)}">
+                                                <tr th:if="${#lists.isEmpty(animals)}">
                                                     <td colspan="3" class="text-center text-muted">
-                                                        No biomes added yet.
+                                                        No animals added yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sightings -->
+                            <div class="col-12 col-xl-6">
+                                <div class="card shadow-sm">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Sightings</strong>
+                                        <a th:href="@{/sightings}" class="small">View all &rarr;</a>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead>
+                                                <tr>
+                                                    <th>ID</th>
+                                                    <th>Animal</th>
+                                                    <th>Date</th>
+                                                    <th>Notes</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:each="sighting : ${sightings}"
+                                                    class="js-row"
+                                                    th:data-href="@{/sightings/{id}(id=${sighting['sightingId']})}">
+                                                    <td th:text="${sighting['sightingId']}">1</td>
+                                                    <td><a th:href="@{/sightings/{id}(id=${sighting['sightingId']})}" th:text="${sighting['animalName']}">Animal name</a></td>
+                                                    <td th:text="${sighting['sightedAt'] != null ? #temporals.format(sighting['sightedAt'], 'yyyy-MM-dd HH:mm') : '—'}">2026-01-01 12:00</td>
+                                                    <td>
+                                                        <span th:if="${sighting['notes']}"
+                                                            th:text="${sighting['notes']}">Notes</span>
+                                                        <span th:unless="${sighting['notes']}" class="text-muted">&mdash;</span>
+                                                    </td>
+                                                </tr>
+                                                <tr th:if="${#lists.isEmpty(sightings)}">
+                                                    <td colspan="4" class="text-center text-muted">
+                                                        No sightings added yet.
                                                     </td>
                                                 </tr>
                                             </tbody>
@@ -326,12 +328,12 @@
                                 </div>
                             </div>
 
-                            <!-- Sightings -->
+                            <!-- Biomes -->
                             <div class="col-12 col-xl-6">
                                 <div class="card shadow-sm">
                                     <div class="card-header d-flex justify-content-between align-items-center">
-                                        <strong>Sightings</strong>
-                                        <a th:href="@{/sightings}" class="small">View all &rarr;</a>
+                                        <strong>Biomes</strong>
+                                        <a th:href="@{/biomes}" class="small">View all &rarr;</a>
                                     </div>
 
                                     <div class="table-responsive">
@@ -339,27 +341,25 @@
                                             <thead>
                                                 <tr>
                                                     <th>ID</th>
-                                                    <th>Animal</th>
-                                                    <th>Date</th>
-                                                    <th>Notes</th>
+                                                    <th>Biome Name</th>
+                                                    <th>Description</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr th:each="sighting : ${sightings}"
+                                                <tr th:each="biome : ${biomes}"
                                                     class="js-row"
-                                                    th:data-href="@{/sightings/{id}(id=${sighting['sightingId']})}">
-                                                    <td th:text="${sighting['sightingId']}">1</td>
-                                                    <td><a th:href="@{/sightings/{id}(id=${sighting['sightingId']})}" th:text="${sighting['animalName']}">Animal name</a></td>
-                                                    <td th:text="${sighting['sightedAt'] != null ? #temporals.format(sighting['sightedAt'], 'yyyy-MM-dd HH:mm') : '—'}">2026-01-01 12:00</td>
+                                                    th:data-href="@{/biomes/{id}(id=${biome.biomeId})}">
+                                                    <td th:text="${biome.biomeId}">1</td>
+                                                    <td><a th:href="@{/biomes/{id}(id=${biome.biomeId})}" th:text="${biome.biomeName}">Biome name</a></td>
                                                     <td>
-                                                        <span th:if="${sighting['notes']}"
-                                                            th:text="${sighting['notes']}">Notes</span>
-                                                        <span th:unless="${sighting['notes']}" class="text-muted">&mdash;</span>
+                                                        <span th:if="${biome.description}"
+                                                            th:text="${biome.description}">Description</span>
+                                                        <span th:unless="${biome.description}" class="text-muted">&mdash;</span>
                                                     </td>
                                                 </tr>
-                                                <tr th:if="${#lists.isEmpty(sightings)}">
-                                                    <td colspan="4" class="text-center text-muted">
-                                                        No sightings added yet.
+                                                <tr th:if="${#lists.isEmpty(biomes)}">
+                                                    <td colspan="3" class="text-center text-muted">
+                                                        No biomes added yet.
                                                     </td>
                                                 </tr>
                                             </tbody>

@@ -59,15 +59,11 @@
 
                         <dt class="col-sm-4">Area</dt>
                         <dd class="col-sm-8"
-                            th:text="${habitat['area'] != null
-                            ? #numbers.formatDecimal(habitat['area'], 1, 2)
-                            : '—'}">0.00</dd>
+                            th:text="${habitat['area'] != null ? (habitat['area'] >= 1000000 ? #numbers.formatDecimal(habitat['area'] / 1000000, 1, 2) + ' km²' : #numbers.formatDecimal(habitat['area'], 1, 2) + ' m²') : '—'}">0.00</dd>
 
                         <dt class="col-sm-4">Perimeter</dt>
                         <dd class="col-sm-8"
-                            th:text="${habitat['perimeter'] != null
-                            ? #numbers.formatDecimal(habitat['perimeter'], 1, 2)
-                            : '—'}">0.00</dd>
+                            th:text="${habitat['perimeter'] != null ? (habitat['perimeter'] >= 1000 ? #numbers.formatDecimal(habitat['perimeter'] / 1000, 1, 2) + ' km' : #numbers.formatDecimal(habitat['perimeter'], 1, 2) + ' m') : '—'}">0.00</dd>
 
                         <dt class="col-sm-4">Created</dt>
                         <dd class="col-sm-8"

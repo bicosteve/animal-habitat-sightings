@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -292,6 +293,48 @@ public class SightingController {
             redirectAttributes.addFlashAttribute(
                     "warning",
                     "Image was rotated and saved, but image-search descriptors "
+                            + "could not be regenerated.");
+        }
+
+        return "redirect:/sightings/" + sightingId;
+    }
+
+    @PostMapping("/{sightingId}/crop")
+    public String cropSightingImage(@PathVariable long sightingId,
+                                    @RequestParam double x,
+                                    @RequestParam double y,
+                                    @RequestParam double width,
+                                    @RequestParam double height,
+                                    RedirectAttributes redirectAttributes) throws Exception {
+        boolean inRange = x >= 0.0 && x <= 1.0
+                && y >= 0.0 && y <= 1.0
+                && width > 0.0 && width <= 1.0
+                && height > 0.0 && height <= 1.0;
+
+        if (!inRange || x + width > 1.0 || y + height > 1.0) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "Invalid crop selection.");
+            return "redirect:/sightings/" + sightingId;
+        }
+
+        boolean descriptorsUpdated;
+
+        try {
+            descriptorsUpdated =
+                    sightingService.cropSightingImage(sightingId, x, y, width, height);
+        } catch (IllegalArgumentException | SQLException ex) {
+            redirectAttributes.addFlashAttribute(
+                    "warning", "The crop could not be applied: " + ex.getMessage());
+            return "redirect:/sightings/" + sightingId;
+        }
+
+        if (descriptorsUpdated) {
+            redirectAttributes.addFlashAttribute(
+                    "success", "Image cropped and saved successfully.");
+        } else {
+            redirectAttributes.addFlashAttribute(
+                    "warning",
+                    "Image was cropped and saved, but image-search descriptors "
                             + "could not be regenerated.");
         }
 

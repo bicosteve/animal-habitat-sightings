@@ -136,6 +136,14 @@ public class SightingService {
         }
     }
 
+    public boolean cropSightingImage(long sightingId,
+                                     double x, double y, double width, double height) throws Exception {
+        try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
+            return sightingImageRepository.cropImage(
+                    conn, sightingId, x, y, width, height);
+        }
+    }
+
     public boolean updateSightingImage(long sightingId, byte[] imageBytes) throws Exception {
         try (Connection conn = AnimalHabitatSightingsApplication.getConnection()) {
             return sightingImageRepository.updateImage(
