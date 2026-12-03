@@ -21,6 +21,7 @@
            get pushed off-screen. The image is then scaled by JS to fit the
            stage at its current rotation. */
         .image-stage {
+            position: relative;
             height: 65vh;
             overflow: hidden;
             display: flex;
@@ -35,6 +36,28 @@
             transition: transform 0.2s ease;
             max-width: 100%;
             max-height: 100%;
+        }
+
+        /* Crop mode draws a draggable selection box over the photo. The
+           overlay sits exactly on top of the rendered image, so the box can
+           be measured as fractions of the displayed image box -- the browser
+           never needs the real pixel size; the server resolves the fractions. */
+        .crop-overlay {
+            position: absolute;
+            inset: 0;
+            cursor: crosshair;
+            display: none;
+        }
+
+        .crop-overlay.active {
+            display: block;
+        }
+
+        .crop-selection {
+            position: absolute;
+            border: 2px dashed #fff;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+            display: none;
         }
     </style>
 </head>
@@ -82,6 +105,10 @@
                              th:src="@{'/sightings/' + ${sighting.sightingId} + '/image'}"
                              data-rotation="0"
                              alt="Sighting photo">
+
+                        <div id="cropOverlay" class="crop-overlay">
+                            <div id="cropSelection" class="crop-selection"></div>
+                        </div>
                     </div>
 
                     <p th:unless="${sighting.hasImage}" class="text-muted my-5">
@@ -121,6 +148,31 @@
                                     id="saveRotationBtn"
                                     disabled>
                                 Save rotation
+                            </button>
+                        </form>
+
+                        <!-- Crop -->
+                        <form th:action="@{/sightings/{id}/crop(id=${sighting.sightingId})}"
+                              method="post"
+                              id="cropForm"
+                              class="d-flex gap-2 flex-wrap">
+
+                            <input type="hidden" name="x" id="cropX" value="0">
+                            <input type="hidden" name="y" id="cropY" value="0">
+                            <input type="hidden" name="width" id="cropWidth" value="0">
+                            <input type="hidden" name="height" id="cropHeight" value="0">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="cropToggleBtn">
+                                Crop
+                            </button>
+
+                            <button type="submit"
+                                    class="btn btn-success"
+                                    id="saveCropBtn"
+                                    disabled>
+                                Save crop
                             </button>
                         </form>
 
@@ -298,6 +350,117 @@
         }
 
         window.addEventListener('resize', applyTransform);
+
+        // --- Crop mode ------------------------------------------------------
+        const cropOverlay = document.getElementById('cropOverlay');
+        const cropSelection = document.getElementById('cropSelection');
+        const cropToggleBtn = document.getElementById('cropToggleBtn');
+        const saveCropBtn = document.getElementById('saveCropBtn');
+        const cropXInput = document.getElementById('cropX');
+        const cropYInput = document.getElementById('cropY');
+        const cropWidthInput = document.getElementById('cropWidth');
+        const cropHeightInput = document.getElementById('cropHeight');
+
+        let cropActive = false;
+        let dragStart = null;
+
+        function imageRect() {
+            return img.getBoundingClientRect();
+        }
+
+        function setCropMode(on) {
+            cropActive = on;
+            cropOverlay.classList.toggle('active', on);
+            cropToggleBtn.classList.toggle('btn-outline-secondary', !on);
+            cropToggleBtn.classList.toggle('btn-secondary', on);
+            cropToggleBtn.textContent = on ? 'Cancel crop' : 'Crop';
+            if (on) {
+                // A half-drawn box over a rotated preview would send wrong
+                // fractions, so reset rotation when entering crop mode.
+                rotation = 0;
+                applyTransform();
+            } else {
+                clearSelection();
+            }
+        }
+
+        function clearSelection() {
+            dragStart = null;
+            cropSelection.style.display = 'none';
+            saveCropBtn.disabled = true;
+            cropXInput.value = '0';
+            cropYInput.value = '0';
+            cropWidthInput.value = '0';
+            cropHeightInput.value = '0';
+        }
+
+        cropToggleBtn.addEventListener('click', function () {
+            setCropMode(!cropActive);
+        });
+
+        cropOverlay.addEventListener('mousedown', function (event) {
+            if (!cropActive) {
+                return;
+            }
+            const rect = imageRect();
+            dragStart = {
+                x: Math.min(Math.max(event.clientX, rect.left), rect.right),
+                y: Math.min(Math.max(event.clientY, rect.top), rect.bottom)
+            };
+            cropSelection.style.display = 'block';
+            drawSelection(dragStart.x, dragStart.y);
+        });
+
+        window.addEventListener('mousemove', function (event) {
+            if (!cropActive || !dragStart) {
+                return;
+            }
+            drawSelection(event.clientX, event.clientY);
+        });
+
+        window.addEventListener('mouseup', function () {
+            if (!cropActive || !dragStart) {
+                return;
+            }
+            dragStart = null;
+        });
+
+        function drawSelection(currentX, currentY) {
+            const rect = imageRect();
+            const clampedX = Math.min(Math.max(currentX, rect.left), rect.right);
+            const clampedY = Math.min(Math.max(currentY, rect.top), rect.bottom);
+
+            const left = Math.min(dragStart.x, clampedX);
+            const top = Math.min(dragStart.y, clampedY);
+            const width = Math.abs(clampedX - dragStart.x);
+            const height = Math.abs(clampedY - dragStart.y);
+
+            // Position the visible box relative to the stage (overlay's parent).
+            const stageRect = stage.getBoundingClientRect();
+            cropSelection.style.left = (left - stageRect.left) + 'px';
+            cropSelection.style.top = (top - stageRect.top) + 'px';
+            cropSelection.style.width = width + 'px';
+            cropSelection.style.height = height + 'px';
+
+            // Fractions of the rendered image box: the Option-B contract.
+            const fx = (left - rect.left) / rect.width;
+            const fy = (top - rect.top) / rect.height;
+            const fw = width / rect.width;
+            const fh = height / rect.height;
+
+            cropXInput.value = fx.toFixed(6);
+            cropYInput.value = fy.toFixed(6);
+            cropWidthInput.value = fw.toFixed(6);
+            cropHeightInput.value = fh.toFixed(6);
+
+            // Enable save only for a box big enough to survive rounding.
+            saveCropBtn.disabled = !(fw > 0.01 && fh > 0.01);
+        }
+
+        document.getElementById('cropForm').addEventListener('submit', function () {
+            saveCropBtn.disabled = true;
+            saveCropBtn.textContent = 'Saving...';
+        });
     })();
 </script>
 </body>

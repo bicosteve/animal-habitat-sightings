@@ -1,98 +1,208 @@
 # Animal Habitats and Sightings Management System
 
-A Java web application for managing wildlife data in an Oracle Database. It supports relational records, spatial data, interactive maps, spatial analysis and image management.
+---
 
-This README explains the prerequisites, database setup and how to start the application.
+## 1. Introduction
 
-## Main features
+A Java web application for managing wildlife data in an Oracle Database. It supports relational records, spatial data (`MDSYS.SDO_GEOMETRY`), interactive maps, spatial analysis, and multimedia image processing (`ORDSYS.ORDImage` and `ORDSYS.SI_StillImage`).
 
-- Management of animals, habitats, biomes, sightings, checkpoints and wildlife trails.
-- Creation and editing of spatial geometries on interactive maps.
-- Spatial calculations and searches using Oracle Spatial.
-- Sighting image upload, replacement, rotation, removal and similar-image search using Oracle Multimedia.
+---
 
-## Requirements
+## 2. Requirements & Prerequisites
 
-- **Java Development Kit (JDK) 21**.
-- Oracle SQL Developer (or another compatible Oracle SQL client) to create the database schema.
+- **Java Development Kit (JDK) 17** or higher (e.g., JDK 17, JDK 21).
+- Oracle Database (Enterprise Edition with Oracle Spatial and Oracle Multimedia features).
+- Oracle SQL Client (e.g. Oracle SQL Developer or `sqlplus`) to execute the initial schema script.
 
-The project includes the Maven Wrapper (`mvnw` and `mvnw.cmd`), so a separate Maven installation is not required.
+The project includes the Maven Wrapper (`mvnw` and `mvnw.cmd`), so a standalone Maven installation is not required.
 
-## 1. Create the database schema
+---
 
-This is a one-time step when setting up the application in a new database schema.
+## 3. Database Schema Setup
 
-1. Open Oracle SQL Developer and connect to your Oracle database account.
-2. Open `schemas/01_schema.sql` from the project directory.
-3. Execute the file **as a script**.
+Before starting the web application for the first time on a new database schema:
 
-The script creates the application's tables, constraints, spatial metadata registrations, spatial indexes and geometry-validation triggers.
+1. Open Oracle SQL Developer (or another SQL client) and connect to your Oracle database account.
+2. Open `schemas/01_schema.sql` from the project repository.
+3. Execute `schemas/01_schema.sql` **as a script**.
 
-The application loads its initial records through the **Reinitialize Database** function. Do not run `schemas/02_data.sql` as part of the normal setup process.
+The script creates:
+- Application tables (`animals`, `biomes`, `habitats`, `sightings`, `sighting_images`, `wildlife_trails`, `checkpoints`).
+- Foreign keys, constraints, and indexes.
+- Oracle Spatial metadata registrations in `user_sdo_geom_metadata` (SRID 4326).
+- R-Tree spatial indexes (`MDSYS.SPATIAL_INDEX_V2`).
+- `BEFORE INSERT OR UPDATE` geometry validation triggers.
 
-## 2. Start the application
+The initial dataset and sample photos are loaded through the web application's **Reinitialize Database** function (see Section 6 below).
 
-Open a terminal in the project root directory, where `pom.xml` is located.
+---
 
-### Windows
+## 4. Starting the Application
 
-In PowerShell or Command Prompt, run:
+Follow these steps to unpack and start the application:
 
-```powershell
-.\mvnw.cmd spring-boot:run
-```
+1. **Unzip the archive**:
+   ```bash
+   unzip animal-habitat-sightings.zip
+   ```
+2. **Navigate into the project directory**:
+   ```bash
+   cd animal-habitat-sightings
+   ```
+3. **Execute the Maven Wrapper**:
 
-### Linux
+   - **Linux / macOS**:
+     ```bash
+     chmod +x mvnw
+     ./mvnw spring-boot:run
+     ```
 
-Make the Maven Wrapper executable (this is safe to run even if it is already executable), then start the application:
+   - **Windows (PowerShell or Command Prompt)**:
+     ```cmd
+     .\mvnw.cmd spring-boot:run
+     ```
+
+Maven Wrapper will compile the source code, download any missing dependencies automatically, and start the embedded web server on port **8080** by default. No standalone Apache Maven installation is required.
+
+When started, open your browser at:
+**[http://localhost:8080](http://localhost:8080)**
+
+#### Custom Server Port
+
+If port 8080 is already in use on your system, you can specify a different port (e.g., 8081):
 
 ```bash
-chmod +x mvnw
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8081"
 ```
 
-Maven will build the application and download any dependencies that are not already available locally. The first run may take longer.
+---
 
-When the application has started, open it in a browser:
+## 5. Configuring Database Credentials
 
-[http://localhost:8080](http://localhost:8080)
+1. In the application, navigate to the **Database** page from the top navigation bar (or go to `http://localhost:8080/database`).
+2. Enter your Oracle JDBC connection URL (e.g., `jdbc:oracle:thin:@//gort.fit.vutbr.cz:1521/orclpdb`), database username, and password.
+3. Select **Save Settings**. The application tests the connection before persisting credentials.
+4. Credentials are stored in runtime configuration; no recompilation or application restart is necessary.
 
-The application uses port **8080** by default.
+---
 
-## 3. Configure the database connection
+## 6. Loading / Reinitializing Sample Data
 
-1. In the application, open the **Database** page from the navigation bar, or go directly to [http://localhost:8080/database](http://localhost:8080/database).
-2. Enter the Oracle JDBC URL, database username and password.
-3. Save the settings. The application tests the connection before accepting the credentials.
+1. Open the **Database** page (`/database`).
+2. Select **Reinitialize Database** and confirm when prompted.
+3. The server executes `schemas/reset-data.sql`, clearing old data and loading sample records for all 6 entity types (animals, biomes, habitats, sightings, checkpoints, trails), along with 4 sample photos.
+4. Oracle Multimedia then populates the `SI_StillImage` feature descriptors (`SI_AverageColor`, `SI_ColorHistogram`, `SI_PositionalColor`, `SI_Texture`) for image search. This process takes approximately 30–40 seconds.
 
-Use the JDBC URL supplied for your Oracle account; it depends on the database environment.
+---
 
-## 4. Load the initial data
+## 7. Specification & Course Requirements Matrix
 
-After creating the schema and configuring the database connection:
+| Requirement | Implementation Details | Location in Code / Schema |
+|---|---|---|
+| **5+ Spatial Entity Types** | 1. **Habitats** (Polygon, 2003)<br>2. **Biomes** (Polygon, 2003)<br>3. **Sightings** (Point, 2001)<br>4. **Checkpoints** (Point, 2001)<br>5. **Wildlife Trails** (Line, 2002) | `schemas/01_schema.sql`<br>`src/main/java/.../model/`<br>`src/main/java/.../repository/` |
+| **Interactive Map Control & Editing** | Full interactive map creation, dragging, and shape editing for Points, Lines, and Polygons using Leaflet and Leaflet Geoman. | `src/main/resources/static/js/geometry-draw.js`<br>`src/main/resources/templates/*-form.html` |
+| **Primary Spatial Operator** | `SDO_RELATE` (with `mask=INSIDE` and `mask=ANYINTERACT`) for topological relationships between habitats, biomes, sightings, and checkpoints. | `HabitatRepository.java`<br>`BiomeRepository.java`<br>`CheckpointRepository.java` |
+| **Additional Spatial Operators** | `SDO_CONTAINS` (sightings in biomes)<br>`SDO_WITHIN_DISTANCE` (sightings near wildlife trails) | `SightingRepository.java`<br>`WildlifeTrailRepository.java` |
+| **Analytic & Spatial Functions (4+)** | 1. `SDO_GEOM.SDO_AREA` (Polygon area in m² / km²)<br>2. `SDO_GEOM.SDO_LENGTH` (Line/Perimeter length in m / km)<br>3. `SDO_GEOM.SDO_CENTROID` (Polygon centroid coordinates)<br>4. `SDO_GEOM.SDO_DISTANCE` (Distance between geometries)<br>5. `SDO_GEOM.SDO_POINTONSURFACE` (Representative point location) | `HabitatRepository.java`<br>`BiomeRepository.java`<br>`WildlifeTrailRepository.java`<br>`AnalysisRepository.java` |
+| **Multimedia CRUD & Transformations** | `ORDSYS.ORDImage` BLOB storage with in-database server-side image processing operations:<br>- `ORDImage.process("rotate=...")`<br>- `ORDImage.process("cut=...")` (in-database crop) | `SightingImageRepository.java`<br>`SightingController.java` |
+| **Content-Based Image Retrieval (CBIR)** | Image similarity search using Oracle Multimedia Still Image features (`SI_StillImage`):<br>- `SI_AverageColor`, `SI_ColorHistogram`, `SI_PositionalColor`, `SI_Texture`<br>- Querying with `SI_ScoreByFtrList` and `SI_MkFtrList` | `SightingImageRepository.java`<br>`/sightings/{id}/similar` |
+| **Runtime Credentials Configuration** | Users can set/change Oracle JDBC URL, username, and password dynamically via the web GUI without recompiling. | `DatabaseController.java`<br>`DatabaseService.java`<br>`DatabaseConfig.java` |
+| **Database Reinitialization** | One-click database reset and seed function available in the web GUI. | `DatabaseController.java`<br>`schemas/reset-data.sql` |
+| **Graphical User Interface & Help** | Responsive Bootstrap 5 web interface with full interactive map editor and dedicated in-app Help section (`/help`). | `src/main/resources/templates/`<br>`/help` |
+| **Platform Independence** | Standard Java 17+ Spring Boot app executable via Maven Wrapper on both Linux/macOS (`./mvnw`) and Windows (`mvnw.cmd`). | `mvnw`, `mvnw.cmd`, `pom.xml` |
 
-1. Open the **Database** page.
-2. Select **Reinitialize Database** and confirm the operation if prompted.
-3. Wait for the initialization to finish before leaving the page.
+---
 
-The application clears the existing project data and loads the initial dataset: animals, biomes, habitats, sightings, checkpoints and wildlife trails. It also loads the four sample sighting images and generates the image metadata used by the similar-image search.
+## 8. Project File Structure
 
-**Warning:** Reinitialization replaces the existing application data with the sample dataset. Records and images previously added through the application will be deleted.
+- `pom.xml` — Maven build configuration and project dependencies.
+- `mvnw` / `mvnw.cmd` — Maven Wrapper scripts for Linux/macOS and Windows.
+- `schemas/01_schema.sql` — Oracle DDL schema script (tables, metadata, R-Tree indexes, triggers).
+- `schemas/reset-data.sql` — Initial sample dataset and image initialization script.
+- `src/main/java/` — Java application source code (Controllers, Services, Repositories, Models).
+  - `.../repository/` — JDBC repositories executing Oracle Spatial & Multimedia SQL queries.
+  - `.../service/` — Business logic and transaction handling.
+  - `.../controller/` — Spring MVC controllers and geometry binders.
+- `src/main/resources/templates/` — Thymeleaf HTML templates (dashboard, forms, details, help).
+- `src/main/resources/static/` — Static web assets (CSS styling, Leaflet JS, geometry drawing scripts).
 
-Image processing takes approximately **10 seconds per image**. For the four initial images, allow around **40 seconds**, depending on database performance.
+---
 
-## Project files
+## 9. Application Architecture & Data Flow
 
-- `pom.xml` — Maven project configuration and dependencies.
-- `mvnw` and `mvnw.cmd` — Maven Wrapper scripts for Linux and Windows.
-- `.mvn/wrapper/` — Maven Wrapper configuration.
-- `schemas/01_schema.sql` — database schema creation script.
-- `schemas/reset-data.sql` — initial data reset script used by the application's reinitialization process.
-- `schemas/03_queries.sql` — example and verification SQL queries.
-- `src/` — application source code and resources.
+The application follows a clean 3-tier architecture: Presentation (Client Browser), Business Logic (Spring Boot), and Database Server (Oracle DB).
 
-## Notes
+```
++-----------------------------------------------------------------------------------+
+| 1. CLIENT BROWSER                                                                 |
+|   - Leaflet JS Map / Leaflet Geoman (Geometry Drawing & Editing)                  |
+|   - Crop / Rotate Controls & HTML Forms                                           |
++-----------------------------------------------------------------------------------+
+                                         |  HTTP POST / GET
+                                         v
++-----------------------------------------------------------------------------------+
+| 2. SPRING BOOT APPLICATION SERVER                                                 |
+|   a. Controller Layer: Form Binding & GeometryBinder.parse()                      |
+|   b. Service Layer: Transaction Control & Connection State Machine                |
+|   c. Repository Layer: JDBC Access & JGeometry / OrdImage Handling                |
++-----------------------------------------------------------------------------------+
+                                         |  Oracle JDBC (SQL / PL/SQL)
+                                         v
++-----------------------------------------------------------------------------------+
+| 3. ORACLE DATABASE SERVER (Enterprise Edition)                                    |
+|   a. Oracle Spatial (MDSYS.SDO_GEOMETRY): Triggers, R-Tree Indexes, SDO Operators  |
+|   b. Oracle Multimedia (ORDSYS.ORDImage): In-DB Transformations (rotate, cut)     |
+|   c. SQL/MM Still Image (ORDSYS.SI_StillImage): Feature Extractions & CBIR Search |
++-----------------------------------------------------------------------------------+
+```
 
-- The database schema must be created before using the application for the first time.
-- Database credentials should be entered through the application's **Database** page.
-- Run the application from the project root directory so that the initialization process can locate the SQL files in `schemas/`.
+### 9.1 Spatial Geometry Creation & Storage Flow
+
+```
+[User draws shape on map]
+          |
+          v
+[geometry-draw.js]
+  - Calculates counter-clockwise orientation for outer rings (1003)
+  - Formats CSV fields: sdo_gtype, sdo_srid (4326), sdo_elem_info, sdo_ordinates
+          |
+          v  HTTP POST submit
+[GeometryBinder.parse()]
+  - Validates CSV arrays & creates oracle.spatial.geometry.JGeometry
+          |
+          v
+[Repository (e.g., HabitatRepository)]
+  - Calls JGeometry.storeJS(connection, geom) -> converts to java.sql.Struct
+  - Executes INSERT INTO habitats (..., geom) VALUES (..., ?)
+          |
+          v
+[Oracle Database Server]
+  - PL/SQL Trigger (e.g., TRG_HABITATS_VALIDATE_GEOM) validates SRID 4326, GTYPE 2003, and topology
+  - R-Tree Spatial Index (IDX_HABITATS_GEOM) indexes geometry for SDO_RELATE queries
+```
+
+### 9.2 Multimedia Image Transformation & CBIR Search Flow
+
+```
+[User crops or rotates image on web GUI]
+          |
+          v  HTTP POST (sightingId, crop box fractions or rotation angle)
+[SightingController / SightingService]
+          |
+          v
+[SightingImageRepository]
+  1. Starts JDBC Transaction & acquires Row Lock: SELECT image FROM sighting_images FOR UPDATE
+  2. Reads image dimensions: image.getWidth(), image.getHeight()
+  3. Executes Server-Side Transformation:
+     - Rotate: image.process("rotate=90.0")
+     - Crop:   image.process("cut=originX originY width height")
+  4. Flushes updated LOB & nulls stale feature columns
+  5. Commits Transaction
+  6. Re-populates Still Image Features (SI_StillImage):
+     - Derives SI_AverageColor, SI_ColorHistogram, SI_PositionalColor, SI_Texture
+          |
+          v
+[Similar Image Search (CBIR)]
+  - Executes SI_ScoreByFtrList with SI_MkFtrList across feature vectors
+  - Returns ranked list of visually similar sightings
+```

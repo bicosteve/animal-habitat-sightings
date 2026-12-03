@@ -226,6 +226,116 @@ public class SightingImageRepository {
         return populateStillImageFeatures(connection, sightingId);
     }
 
+
+    public boolean cropImage(Connection connection, long sightingId,
+                             double x, double y, double width, double height) throws Exception {
+        if (!isFraction(x) || !isFraction(y) || !isFraction(width) || !isFraction(height)) {
+            throw new IllegalArgumentException("Crop box values must be between 0.0 and 1.0.");
+        }
+        if (width <= 0.0 || height <= 0.0) {
+            throw new IllegalArgumentException("Crop box must have a positive width and height.");
+        }
+        if (x + width > 1.0 || y + height > 1.0) {
+            throw new IllegalArgumentException("Crop box runs outside the image bounds.");
+        }
+
+        boolean previousAutoCommit = connection.getAutoCommit();
+        connection.setAutoCommit(false);
+
+        try {
+            String selectSql = """
+                    SELECT image
+                    FROM sighting_images
+                    WHERE sighting_id = ?
+                    FOR UPDATE
+                    """;
+
+            try (PreparedStatement statement =
+                         connection.prepareStatement(selectSql)) {
+
+                statement.setLong(1, sightingId);
+
+                try (ResultSet resultSet = statement.executeQuery()) {
+
+                    if (!resultSet.next()) {
+                        throw new SQLException("No image found for this sighting.");
+                    }
+
+                    OracleResultSet oracleResultSet =
+                            (OracleResultSet) resultSet;
+
+                    OrdImage image = (OrdImage) oracleResultSet.getORAData(
+                            1, OrdImage.getORADataFactory());
+
+                    if (image == null || image.getContentLength() <= 0) {
+                        throw new SQLException("The stored image is empty.");
+                    }
+
+                    // The database owns the real dimensions; fractions are
+                    // resolved against the image's own pixel size here.
+                    int imageWidth = image.getWidth();
+                    int imageHeight = image.getHeight();
+
+                    int originX = (int) Math.round(x * imageWidth);
+                    int originY = (int) Math.round(y * imageHeight);
+                    int cutWidth = (int) Math.round(width * imageWidth);
+                    int cutHeight = (int) Math.round(height * imageHeight);
+
+                    // A valid fractional box can still round to an empty pixel
+                    // box on a small image; Oracle's cut operator rejects that.
+                    if (cutWidth < 1 || cutHeight < 1) {
+                        throw new SQLException("Crop box is too small for this image.");
+                    }
+
+                    // cut=originX originY width height, in image pixels.
+                    // The four values are space-separated INTEGERs with no
+                    // surrounding quotes -- quoting them makes Oracle fail to
+                    // tokenise the rectangle (ORA-29400 / IMG-00505).
+                    image.process("cut=" + originX + " " + originY + " "
+                            + cutWidth + " " + cutHeight);
+
+                    String updateSql = """
+                            UPDATE sighting_images
+                            SET image = ?,
+                                image_si = NULL,
+                                image_ac = NULL,
+                                image_ch = NULL,
+                                image_pc = NULL,
+                                image_tx = NULL
+                            WHERE sighting_id = ?
+                            """;
+
+                    try (PreparedStatement updateStatement =
+                                 connection.prepareStatement(updateSql)) {
+
+                        OraclePreparedStatement oracleStatement =
+                                (OraclePreparedStatement) updateStatement;
+
+                        oracleStatement.setORAData(1, image);
+                        oracleStatement.setLong(2, sightingId);
+                        oracleStatement.executeUpdate();
+                    }
+                }
+            }
+
+            connection.commit();
+
+        } catch (Exception e) {
+            connection.rollback();
+            throw e;
+
+        } finally {
+            connection.setAutoCommit(previousAutoCommit);
+        }
+
+        // Regenerates SI data
+        return populateStillImageFeatures(connection, sightingId);
+    }
+
+    private static boolean isFraction(double value) {
+        return value >= 0.0 && value <= 1.0;
+    }
+
     public List<Map<String, Object>> getSightingsWithImages(Connection connection)
             throws SQLException {
 

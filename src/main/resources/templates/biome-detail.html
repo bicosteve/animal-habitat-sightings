@@ -58,15 +58,11 @@
 
                         <dt class="col-sm-4">Area</dt>
                         <dd class="col-sm-8"
-                            th:text="${biome['area'] != null
-                            ? #numbers.formatDecimal(biome['area'], 1,  2)
-                            : '—'}">0.00</dd>
+                            th:text="${biome['area'] != null ? (biome['area'] >= 1000000 ? #numbers.formatDecimal(biome['area'] / 1000000, 1, 2) + ' km²' : #numbers.formatDecimal(biome['area'], 1, 2) + ' m²') : '—'}">0.00</dd>
 
                         <dt class="col-sm-4">Perimeter</dt>
                         <dd class="col-sm-8"
-                            th:text="${biome['perimeter'] != null
-                            ? #numbers.formatDecimal(biome['perimeter'], 1, 2)
-                            : '—'}">0.00</dd>
+                            th:text="${biome['perimeter'] != null ? (biome['perimeter'] >= 1000 ? #numbers.formatDecimal(biome['perimeter'] / 1000, 1, 2) + ' km' : #numbers.formatDecimal(biome['perimeter'], 1, 2) + ' m') : '—'}">0.00</dd>
 
                         <dt class="col-sm-4">Centroid</dt>
                         <dd class="col-sm-8"
