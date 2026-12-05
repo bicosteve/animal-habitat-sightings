@@ -1,19 +1,12 @@
 // analysis-map.js — renders the analysis results on a Leaflet map.
 //
 // Inputs (set as globals by analysis.html before this file loads):
-//   analysisPolygons: [{ type, name, area, perimeter, geometry, centroid }]
-//       every habitat/biome polygon, drawn with an area/perimeter label.
 //   distanceData: { distanceKm, fromName, toName, from, to } where from/to are
 //       { type, id, name, geometry, point }; when a distance was calculated the
 //       two features are drawn plus a line between their representative points,
 //       labelled "Distance from {fromName} to {toName} is {X} km".
-//   relationshipFeatures: [{ type, id, name, role, geometry, point }] the
-//       subject of a relationship analysis plus every related feature; the
-//       subject is drawn thicker, each type in its own colour.
 //
-// Geometry objects use Oracle's gtype/srid/elemInfo/ordinates shape, where
-// ordinates are flat [lng, lat, lng, lat, ...] pairs.
-
+// Oracle coordinates use [longitude, latitude]; Leaflet uses [latitude, longitude].
 document.addEventListener("DOMContentLoaded", () => {
 
     const map = L.map("analysisMap").setView([49.1951, 16.6068], 12);
@@ -207,47 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // --- 3. relationship features ------------------------------------------
-    if (Array.isArray(relationshipFeatures) && relationshipFeatures.length > 0) {
-        relationshipFeatures.forEach(feature => {
-            if (!feature || !feature.geometry) {
-                return;
-            }
-
-            const style = TYPE_STYLE[feature.type];
-            if (!style) {
-                return;
-            }
-
-            const isSubject = feature.role === "subject";
-
-            const layer = drawGeometry(feature.geometry, {
-                color: style.color,
-                weight: isSubject ? 4 : 2,
-                fillColor: style.fill,
-                fillOpacity: isSubject ? 0.35 : 0.15,
-                pmIgnore: true
-            });
-            if (!layer) {
-                return;
-            }
-
-            const isPoint = ["checkpoint", "sighting"].includes(feature.type);
-            const label = `${TYPE_LABEL[feature.type] || "Feature"}: ${feature.name || feature.id}`;
-
-            layer.bindTooltip(label, {
-                permanent: true,
-                direction: isPoint ? "top" : "center",
-                offset: isPoint ? [0, -8] : [0, 0],
-                className: "analysis-label"
-            });
-
-            allLayers.addLayer(layer);
-        });
-    }
-
     // --- fit to everything drawn ------------------------------------------
-
     if (allLayers.getLayers().length > 0) {
         map.fitBounds(allLayers.getBounds(), { padding: [30, 30] });
     }

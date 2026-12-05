@@ -13,53 +13,38 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Logger;
 
 @Repository
 public class SightingImageRepository {
-    private static final Logger LOGGER =
-            Logger.getLogger(SightingImageRepository.class.getName());
-
     /**
-     * Stores the image for a sighting and then populates its Oracle Multimedia
-     * SQL/MM Still Image feature descriptors.
+     * Stores a sighting image as an ORDImage and generates its SQL/MM Still Image feature descriptors.
      *
-     * <p>The work is split into two transactions on purpose:
-     * <ol>
-     *   <li>The ORDImage (the actual photo) is stored and committed first, so
-     *       the photo is always saved.</li>
-     *   <li>The {@code SI_StillImage} + feature columns (average colour, colour
-     *       histogram, positional colour, texture) are then derived from the
-     *       stored image. If that step fails -- which can happen for valid but
-     *       awkward images -- it is rolled back and logged, leaving those
-     *       columns NULL, but the photo from step 1 is untouched.</li>
-     * </ol>
+     * <p>These operations use separate transactions. The ORDImage is committed
+     * first. Descriptor generation runs afterward, so a failure in that step
+     * does not roll back the stored photo.
      *
-     * @return {@code true} if the still-image feature descriptors were
-     *         populated; {@code false} if the photo was stored but the
-     *         descriptors could not be (the photo still displays normally).
+     * @return {@code true} if descriptors were generated; {@code false} if the
+     *         photo was stored but descriptor generation failed.
      */
     public boolean insertImage(Connection connection, long sightingId, byte[] imageData) throws Exception {
         storeOrdImage(connection, sightingId, imageData);
         return populateStillImageFeatures(connection, sightingId);
     }
 
-    // Updates images
+    // Replaces the stored image and regenerates its SQL/MM descriptors.
     public boolean updateImage(Connection connection, long sightingId, byte[] imageData) throws Exception {
         storeOrdImage(connection, sightingId, imageData);
         return populateStillImageFeatures(connection, sightingId);
     }
 
     /**
-     * Writes the ORDImage LOB in a single transaction.
+     * Stores image data in the ORDImage LOB within one transaction.
      *
-     * <p>The write-back (INSERT init -> SELECT ... FOR UPDATE ->
-     * loadDataFromByteArray -> UPDATE) must run as one transaction. Under JDBC
-     * auto-commit each statement commits on its own, which releases the FOR
-     * UPDATE lock early and leaves the LOB locator populated with incomplete
-     * bytes -- the image is then stored corrupt (broken on display) without
-     * raising an error. We therefore switch auto-commit off for the duration
-     * and commit once at the end.
+     * <p>If no image row exists, an initialized ORDImage row is inserted first.
+     * The image is then selected FOR UPDATE, populated from the byte array, and
+     * written back. These operations must share a transaction. Otherwise,
+     * auto-commit can release the FOR UPDATE lock before the LOB write-back is
+     * complete, potentially leaving corrupted image data.
      */
     private void storeOrdImage(Connection connection, long sightingId, byte[] imageData) throws Exception {
         boolean previousAutoCommit = connection.getAutoCommit();
@@ -271,8 +256,8 @@ public class SightingImageRepository {
                         throw new SQLException("The stored image is empty.");
                     }
 
-                    // The database owns the real dimensions; fractions are
-                    // resolved against the image's own pixel size here.
+                    // Use the stored ORDImage dimensions to convert normalized crop
+                    // coordinates into pixel coordinates.
                     int imageWidth = image.getWidth();
                     int imageHeight = image.getHeight();
 
@@ -369,17 +354,15 @@ public class SightingImageRepository {
     }
 
     /**
-     * Populates the SQL/MM Still Image columns from the already-stored
-     * ORDImage, in its own transaction.
+     * Generates the SQL/MM Still Image object and feature descriptors from the
+     * already-stored ORDImage, in a separate transaction.
      *
-     * <p>Per the Oracle Multimedia convention, {@code image_si} is built from
-     * the image's BLOB content ({@code ORDSYS.ORDImage.getContent}), and the
-     * four feature descriptors are derived from that {@code SI_StillImage}.
-     * Because the features depend on {@code image_si}, they are set in a second
-     * statement after it exists.
+     * <p>The image content is used to create {@code SI_StillImage}. Its features
+     * are initialized with {@code SI_InitFeatures()}, then the average-color,
+     * color-histogram, positional-color, and texture descriptors are generated.
      *
-     * @return {@code true} on success; {@code false} if extraction failed (the
-     *         columns are left NULL and the photo is unaffected).
+     * @return {@code true} if descriptor generation succeeds; {@code false}
+     *         otherwise. The previously committed ORDImage remains stored.
      */
     private boolean populateStillImageFeatures(Connection connection, long sightingId) {
         boolean previousAutoCommit = true;

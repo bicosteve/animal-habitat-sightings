@@ -85,8 +85,8 @@ public class AnimalRepository {
     }
 
     /**
-     * Counts the rows that reference this animal, so the UI can warn about the
-     * impact of a cascade delete before it happens.
+     * Counts the sightings and habitats associated with this animal, so the UI
+     * can show which records will also be removed before deletion.
      *
      * @return a map with keys {@code sightings} and {@code habitats}.
      */

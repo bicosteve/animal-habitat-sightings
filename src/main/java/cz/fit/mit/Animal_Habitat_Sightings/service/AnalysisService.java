@@ -34,8 +34,7 @@ public class AnalysisService {
             "biome",     new GeometrySource("biomes", "biome_id", "biome_name"),
             "checkpoint",new GeometrySource("checkpoints", "checkpoint_id", "checkpoint_name"),
             "trail",     new GeometrySource("wildlife_trails", "trail_id", "trail_name"),
-            // Sightings have no name column; their notes are used as a label
-            // and the service falls back to "Sighting #<id>" when blank.
+            // For map labels, sighting notes are used when present; blank notes fall back to "Sighting #<id>"
             "sighting",  new GeometrySource("sightings", "sighting_id", "notes")
     );
 
@@ -47,9 +46,9 @@ public class AnalysisService {
     }
 
     /**
-     * Shortest distance (metres) between two selected entities, each given as
-     * a type ("habitat"/"biome"/"checkpoint"/"trail") and id. Returns
-     * {@code null} if a type is unknown or a geometry is missing.
+     * Returns the shortest distance, in metres, between two selected spatial
+     * features. Types are resolved through the SOURCES whitelist; returns
+     * {@code null} if either type is unknown or its geometry is unavailable.
      */
     public Double getDistance(String fromType, long fromId,
                               String toType, long toId) throws Exception {
