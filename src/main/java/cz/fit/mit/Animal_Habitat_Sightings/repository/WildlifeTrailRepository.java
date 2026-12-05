@@ -149,7 +149,6 @@ public class WildlifeTrailRepository {
         return habitats;
     }
 
-    // Sigthings within 100m of a trail
     // Sightings within a specified distance of a trail
     public List<Map<String, Object>> getSightingsNearTrail(
             Connection connection, long trailId, double distance) throws SQLException {

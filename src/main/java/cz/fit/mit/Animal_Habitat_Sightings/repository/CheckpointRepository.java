@@ -94,9 +94,7 @@ public class CheckpointRepository {
         }
     }
 
-    public Map<String, Object> getCheckpointDetails(
-            Connection connection, long checkpointId) throws SQLException {
-
+    public Map<String, Object> getCheckpointDetails(Connection connection, long checkpointId) throws SQLException {
         String sql = """
         SELECT checkpoint_id, checkpoint_name, checkpoint_type, description, created_at,
             SDO_GEOM.SDO_POINTONSURFACE(geom, 0.05) AS point_location
@@ -138,7 +136,7 @@ public class CheckpointRepository {
         return null;
     }
 
-    // Get all checkpoints in a habitat
+    // Checkpoints inside a habitat.
     public List<Map<String, Object>> getCheckpointsInHabitat(
             Connection connection, long habitatId) throws SQLException {
 

@@ -112,10 +112,8 @@ public class BiomeRepository {
         return biomes;
     }
 
-    // Intersecting Habitats
-    public Map<String, Object> getBiomeDetails(
-            Connection connection, long biomeId) throws SQLException {
-
+    // Biome Details
+    public Map<String, Object> getBiomeDetails(Connection connection, long biomeId) throws SQLException {
         String sql = """
         SELECT biome_id, biome_name, description,
             SDO_GEOM.SDO_AREA(geom, 0.05, 'unit=SQ_M') AS area,
@@ -161,7 +159,7 @@ public class BiomeRepository {
         return null;
     }
 
-    //Intersecting Habitats
+    // Habitats intersecting this biome.
     public List<Map<String, Object>> getHabitatsInBiome(Connection connection, long biomeId) throws SQLException {
         String sql = """
         SELECT h.habitat_id, h.habitat_name, a.animal_name
@@ -197,11 +195,8 @@ public class BiomeRepository {
         return habitats;
     }
 
-    // Distance to habitats
-// Distance from a biome to every habitat
-    public List<Map<String, Object>> getDistancesToHabitats(
-            Connection connection, long biomeId) throws SQLException {
-
+    // Distances from this biome to all habitats, nearest first.
+    public List<Map<String, Object>> getDistancesToHabitats(Connection connection, long biomeId) throws SQLException {
         String sql = """
         SELECT b.biome_id, b.biome_name, h.habitat_id, h.habitat_name,
             SDO_GEOM.SDO_DISTANCE(
